@@ -1,0 +1,199 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import { Plus, Search, Trash2, Wallet, TrendingUp, AlertCircle } from 'lucide-react'
+import PaymentForm from '@/components/payments/payment-form'
+import Modal from '@/components/ui/modal'
+import { Button, Input } from '@/components/ui/field'
+import { useToast } from '@/components/ui/toast'
+import { useHallData } from '@/lib/store'
+import type { Payment } from '@/lib/types'
+import { cn, formatCurrency, formatDate } from '@/lib/utils'
+
+export default function PaymentsView() {
+  const { payments, bookings, customers, settings, deletePayment } = useHallData()
+  const toast = useToast()
+  const [search, setSearch] = useState('')
+  const [formOpen, setFormOpen] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<Payment | null>(null)
+  const [deleting, setDeleting] = useState(false)
+
+  const enriched = useMemo(() => {
+    return payments
+      .map((p) => {
+        const booking = bookings.find((b) => b.id === p.booking_id)
+        const customer = booking ? customers.find((c) => c.id === booking.customer_id) : undefined
+        return { ...p, booking, customer }
+      })
+      .sort((a, b) => b.payment_date.localeCompare(a.payment_date))
+  }, [payments, bookings, customers])
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return enriched
+    return enriched.filter((p) =>
+      [p.customer?.full_name, p.booking?.event_type, p.method, p.notes]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(q)
+    )
+  }, [enriched, search])
+
+  const collected = payments.reduce((s, p) => s + p.amount, 0)
+  const activeBookings = bookings.filter((b) => b.status !== 'Cancelled')
+  const billed = activeBookings.reduce((s, b) => s + b.total_amount, 0)
+  const collectedForActive = payments
+    .filter((p) => activeBookings.some((b) => b.id === p.booking_id))
+    .reduce((s, p) => s + p.amount, 0)
+  const outstanding = Math.max(0, billed - collectedForActive)
+
+  async function confirmDelete() {
+    if (!deleteTarget) return
+    setDeleting(true)
+    try {
+      await deletePayment(deleteTarget.id)
+      toast.success('Payment deleted')
+      setDeleteTarget(null)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not delete the payment.')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  return (
+    <div className="p-4 md:p-6 space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Payments</h1>
+          <p className="text-sm text-slate-500">Track advances and payments against bookings</p>
+        </div>
+        <Button className="sm:ml-auto" onClick={() => setFormOpen(true)}>
+          <Plus size={16} /> Record Payment
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
+          <div className="flex items-center gap-2 text-emerald-700 text-xs font-medium">
+            <TrendingUp size={14} /> Total Collected
+          </div>
+          <div className="text-2xl font-bold text-emerald-900 mt-2">{formatCurrency(collected, settings.currency)}</div>
+        </div>
+        <div className="rounded-2xl border border-brand-100 bg-brand-50 p-4">
+          <div className="flex items-center gap-2 text-brand-700 text-xs font-medium">
+            <Wallet size={14} /> Total Billed
+          </div>
+          <div className="text-2xl font-bold text-brand-900 mt-2">{formatCurrency(billed, settings.currency)}</div>
+        </div>
+        <div className="rounded-2xl border border-rose-100 bg-rose-50 p-4">
+          <div className="flex items-center gap-2 text-rose-700 text-xs font-medium">
+            <AlertCircle size={14} /> Outstanding
+          </div>
+          <div className="text-2xl font-bold text-rose-900 mt-2">{formatCurrency(outstanding, settings.currency)}</div>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200 p-4">
+        <div className="relative max-w-md">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search payments..."
+            className="pl-9"
+          />
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        {filtered.length === 0 ? (
+          <div className="py-16 text-center">
+            <Wallet className="mx-auto text-slate-300 mb-2" size={36} />
+            <p className="text-sm text-slate-400">No payments recorded yet.</p>
+            <Button className="mt-3" onClick={() => setFormOpen(true)}>
+              <Plus size={16} /> Record a payment
+            </Button>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm min-w-[720px]">
+              <thead>
+                <tr className="text-left text-slate-500 border-b border-slate-100 bg-slate-50/60">
+                  <th className="px-4 py-3 font-medium">Date</th>
+                  <th className="px-4 py-3 font-medium">Customer</th>
+                  <th className="px-4 py-3 font-medium">Booking</th>
+                  <th className="px-4 py-3 font-medium">Method</th>
+                  <th className="px-4 py-3 font-medium">Amount</th>
+                  <th className="px-4 py-3 font-medium">Notes</th>
+                  <th className="px-4 py-3 font-medium text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((p) => (
+                  <tr key={p.id} className="border-b border-slate-50 hover:bg-slate-50/60">
+                    <td className="px-4 py-3 whitespace-nowrap text-slate-700">{formatDate(p.payment_date)}</td>
+                    <td className="px-4 py-3 font-medium text-slate-800">{p.customer?.full_name ?? '—'}</td>
+                    <td className="px-4 py-3 text-slate-600">
+                      {p.booking ? `${p.booking.event_type} · ${formatDate(p.booking.event_date)}` : '—'}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                        {p.method}
+                      </span>
+                    </td>
+                    <td className={cn('px-4 py-3 font-semibold whitespace-nowrap text-emerald-600')}>
+                      {formatCurrency(p.amount, settings.currency)}
+                    </td>
+                    <td className="px-4 py-3 text-slate-400 text-xs max-w-[160px] truncate">{p.notes ?? '—'}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end">
+                        <button
+                          onClick={() => setDeleteTarget(p)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          aria-label="Delete"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {formOpen && <PaymentForm open={formOpen} onClose={() => setFormOpen(false)} />}
+
+      <Modal
+        open={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete payment?"
+        maxWidth="max-w-sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              disabled={deleting}
+              onClick={confirmDelete}
+            >
+              {deleting ? 'Deleting…' : 'Delete'}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-slate-600">
+          This will remove the payment of{' '}
+          <span className="font-medium text-slate-800">{formatCurrency(deleteTarget?.amount ?? 0, settings.currency)}</span>. This action
+          cannot be undone.
+        </p>
+      </Modal>
+    </div>
+  )
+}

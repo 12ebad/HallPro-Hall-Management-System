@@ -1,0 +1,300 @@
+'use client'
+
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { Plus, Search, Pencil, Trash2, Download, CalendarDays } from 'lucide-react'
+import BookingForm from '@/components/bookings/booking-form'
+import Modal from '@/components/ui/modal'
+import { Button, Input, Select } from '@/components/ui/field'
+import { useToast } from '@/components/ui/toast'
+import { useHallData } from '@/lib/store'
+import type { Booking, BookingWithRelations } from '@/lib/types'
+import {
+  cn,
+  downloadCSV,
+  eventColor,
+  formatCurrency,
+  formatDate,
+  statusColor,
+} from '@/lib/utils'
+
+const PAGE_SIZE = 8
+
+export default function BookingsView() {
+  const params = useSearchParams()
+  const { bookings, halls, customers, payments, settings, deleteBooking } = useHallData()
+  const toast = useToast()
+
+  const [search, setSearch] = useState(params.get('q') ?? '')
+  const [statusFilter, setStatusFilter] = useState('All')
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
+  const [page, setPage] = useState(1)
+  const [formOpen, setFormOpen] = useState(params.get('new') === '1')
+  const [editing, setEditing] = useState<Booking | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<BookingWithRelations | null>(null)
+  const [deleting, setDeleting] = useState(false)
+
+  const enriched = useMemo<BookingWithRelations[]>(() => {
+    return bookings
+      .map((b) => {
+        const hall = halls.find((h) => h.id === b.hall_id) ?? null
+        const customer = customers.find((c) => c.id === b.customer_id) ?? null
+        const paid = payments.filter((p) => p.booking_id === b.id).reduce((s, p) => s + p.amount, 0)
+        return { ...b, hall, customer, paid, balance: b.total_amount - paid }
+      })
+      .sort((a, b) => (a.event_date + a.start_time).localeCompare(b.event_date + b.start_time))
+  }, [bookings, halls, customers, payments])
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return enriched.filter((b) => {
+      if (statusFilter !== 'All' && b.status !== statusFilter) return false
+      if (dateFrom && b.event_date < dateFrom) return false
+      if (dateTo && b.event_date > dateTo) return false
+      if (q) {
+        const hay = [b.customer?.full_name, b.customer?.phone, b.event_type, b.hall?.name]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+        if (!hay.includes(q)) return false
+      }
+      return true
+    })
+  }, [enriched, search, statusFilter, dateFrom, dateTo])
+
+  useEffect(() => {
+    setPage(1)
+  }, [search, statusFilter, dateFrom, dateTo])
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const pageRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+
+  function openNew() {
+    setEditing(null)
+    setFormOpen(true)
+  }
+  function openEdit(b: Booking) {
+    setEditing(b)
+    setFormOpen(true)
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return
+    setDeleting(true)
+    try {
+      await deleteBooking(deleteTarget.id)
+      toast.success('Booking deleted')
+      setDeleteTarget(null)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not delete the booking.')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  function exportCSV() {
+    const rows: (string | number)[][] = [
+      ['Date', 'Customer', 'Phone', 'Event', 'Hall', 'Start', 'End', 'Status', 'Total', 'Advance', 'Balance'],
+      ...filtered.map((b) => [
+        b.event_date,
+        b.customer?.full_name ?? '',
+        b.customer?.phone ?? '',
+        b.event_type,
+        b.hall?.name ?? '',
+        b.start_time,
+        b.end_time,
+        b.status,
+        b.total_amount,
+        b.advance_amount,
+        b.balance ?? 0,
+      ]),
+    ]
+    downloadCSV('bookings.csv', rows)
+  }
+
+  return (
+    <div className="p-4 md:p-6 space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Bookings</h1>
+          <p className="text-sm text-slate-500">{filtered.length} booking{filtered.length === 1 ? '' : 's'} found</p>
+        </div>
+        <div className="sm:ml-auto flex items-center gap-2">
+          <Button variant="secondary" onClick={exportCSV}>
+            <Download size={15} /> Export
+          </Button>
+          <Button onClick={openNew}>
+            <Plus size={16} /> New Booking
+          </Button>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200 p-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <div className="relative md:col-span-2">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by customer, phone, event or hall..."
+              className="pl-9"
+            />
+          </div>
+          <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <option value="All">All statuses</option>
+            <option value="Confirmed">Confirmed</option>
+            <option value="Pending">Pending</option>
+            <option value="Cancelled">Cancelled</option>
+            <option value="Booked">Booked</option>
+          </Select>
+          <div className="flex items-center gap-2">
+            <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} aria-label="From date" />
+            <span className="text-slate-400 text-xs">to</span>
+            <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} aria-label="To date" />
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        {pageRows.length === 0 ? (
+          <div className="py-16 text-center">
+            <CalendarDays className="mx-auto text-slate-300 mb-2" size={36} />
+            <p className="text-sm text-slate-400">No bookings match your filters.</p>
+            <Button className="mt-3" onClick={openNew}>
+              <Plus size={16} /> Add a booking
+            </Button>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm min-w-[860px]">
+              <thead>
+                <tr className="text-left text-slate-500 border-b border-slate-100 bg-slate-50/60">
+                  <th className="px-4 py-3 font-medium">Date</th>
+                  <th className="px-4 py-3 font-medium">Customer</th>
+                  <th className="px-4 py-3 font-medium">Event</th>
+                  <th className="px-4 py-3 font-medium">Hall</th>
+                  <th className="px-4 py-3 font-medium">Time</th>
+                  <th className="px-4 py-3 font-medium">Total</th>
+                  <th className="px-4 py-3 font-medium">Balance</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-4 py-3 font-medium text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pageRows.map((b) => (
+                  <tr key={b.id} className="border-b border-slate-50 hover:bg-slate-50/60">
+                    <td className="px-4 py-3 whitespace-nowrap text-slate-700">{formatDate(b.event_date)}</td>
+                    <td className="px-4 py-3">
+                      <div className="font-medium text-slate-800">{b.customer?.full_name ?? '—'}</div>
+                      <div className="text-[11px] text-slate-400">{b.customer?.phone ?? ''}</div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={cn('text-[11px] px-2 py-0.5 rounded-full', eventColor(b.event_type))}>
+                        {b.event_type}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{b.hall?.name ?? '—'}</td>
+                    <td className="px-4 py-3 text-slate-600 whitespace-nowrap text-xs">
+                      {b.start_time} – {b.end_time}
+                    </td>
+                    <td className="px-4 py-3 text-slate-700 whitespace-nowrap">{formatCurrency(b.total_amount, settings.currency)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <span className={cn('font-medium', (b.balance ?? 0) > 0 ? 'text-rose-600' : 'text-emerald-600')}>
+                        {formatCurrency(b.balance ?? 0, settings.currency)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={cn('text-[11px] px-2 py-0.5 rounded-full', statusColor(b.status))}>
+                        {b.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => openEdit(b)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:bg-brand-50 hover:text-brand-600"
+                          aria-label="Edit"
+                        >
+                          <Pencil size={15} />
+                        </button>
+                        <button
+                          onClick={() => setDeleteTarget(b)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          aria-label="Delete"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {filtered.length > PAGE_SIZE && (
+          <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 text-sm">
+            <span className="text-slate-500">
+              Page {currentPage} of {totalPages}
+            </span>
+            <div className="flex gap-2">
+              <Button
+                variant="secondary"
+                disabled={currentPage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                Previous
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={currentPage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {formOpen && (
+        <BookingForm
+          key={editing?.id ?? 'new'}
+          open={formOpen}
+          initial={editing}
+          onClose={() => setFormOpen(false)}
+        />
+      )}
+
+      <Modal
+        open={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete booking?"
+        maxWidth="max-w-sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              disabled={deleting}
+              onClick={confirmDelete}
+            >
+              {deleting ? 'Deleting…' : 'Delete'}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-slate-600">
+          This will permanently delete the booking for{' '}
+          <span className="font-medium text-slate-800">{deleteTarget?.customer?.full_name ?? 'this customer'}</span> and
+          its related payments. This action cannot be undone.
+        </p>
+      </Modal>
+    </div>
+  )
+}

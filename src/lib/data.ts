@@ -1,0 +1,129 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import {
+  defaultSettings,
+  mockBookings,
+  mockCustomers,
+  mockHalls,
+  mockPayments,
+} from './mock-data'
+import type { AppSettings, Booking, Customer, Hall, Payment } from './types'
+
+export type Row = Record<string, unknown>
+
+export interface HallProData {
+  halls: Hall[]
+  customers: Customer[]
+  bookings: Booking[]
+  payments: Payment[]
+  settings: AppSettings
+}
+
+function str(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
+
+function optionalStr(value: unknown): string | null {
+  return typeof value === 'string' && value.length > 0 ? value : null
+}
+
+function num(value: unknown): number {
+  const n = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(n) ? n : 0
+}
+
+function hhmm(value: unknown): string {
+  return typeof value === 'string' ? value.slice(0, 5) : '00:00'
+}
+
+export function mapHall(r: Row): Hall {
+  return {
+    id: str(r.id),
+    name: str(r.name),
+    capacity: num(r.capacity),
+    location: str(r.location),
+    price_per_day: num(r.price_per_day),
+    description: optionalStr(r.description),
+    is_active: r.is_active !== false,
+  }
+}
+
+export function mapCustomer(r: Row): Customer {
+  return {
+    id: str(r.id),
+    full_name: str(r.full_name),
+    phone: optionalStr(r.phone),
+    email: optionalStr(r.email),
+    address: optionalStr(r.address),
+    notes: optionalStr(r.notes),
+    created_at: str(r.created_at),
+  }
+}
+
+export function mapBooking(r: Row): Booking {
+  return {
+    id: str(r.id),
+    hall_id: str(r.hall_id),
+    customer_id: str(r.customer_id),
+    event_type: r.event_type as Booking['event_type'],
+    event_date: str(r.event_date),
+    start_time: hhmm(r.start_time),
+    end_time: hhmm(r.end_time),
+    status: r.status as Booking['status'],
+    total_amount: num(r.total_amount),
+    advance_amount: num(r.advance_amount),
+    notes: optionalStr(r.notes),
+    created_at: str(r.created_at),
+  }
+}
+
+export function mapPayment(r: Row): Payment {
+  return {
+    id: str(r.id),
+    booking_id: str(r.booking_id),
+    amount: num(r.amount),
+    payment_date: str(r.payment_date),
+    method: r.method as Payment['method'],
+    notes: optionalStr(r.notes),
+  }
+}
+
+export function mapProfile(r: Row): AppSettings {
+  return {
+    business_name: str(r.business_name) || defaultSettings.business_name,
+    contact_number: str(r.contact_number),
+    address: str(r.address),
+    currency: str(r.currency) || defaultSettings.currency,
+  }
+}
+
+export function demoData(): HallProData {
+  return {
+    halls: mockHalls.map((h) => ({ ...h })),
+    customers: mockCustomers.map((c) => ({ ...c })),
+    bookings: mockBookings.map((b) => ({ ...b })),
+    payments: mockPayments.map((p) => ({ ...p })),
+    settings: { ...defaultSettings },
+  }
+}
+
+export function upsertById<T extends { id: string }>(list: T[], row: T): T[] {
+  return list.some((r) => r.id === row.id) ? list.map((r) => (r.id === row.id ? row : r)) : [...list, row]
+}
+
+export async function fetchAllData(supabase: SupabaseClient, userId: string): Promise<HallProData> {
+  const [halls, customers, bookings, payments, profile] = await Promise.all([
+    supabase.from('halls').select('*').order('created_at', { ascending: true }),
+    supabase.from('customers').select('*').order('created_at', { ascending: true }),
+    supabase.from('bookings').select('*').order('created_at', { ascending: true }),
+    supabase.from('payments').select('*').order('payment_date', { ascending: true }),
+    supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
+  ])
+
+  return {
+    halls: (halls.data ?? []).map((r) => mapHall(r as Row)),
+    customers: (customers.data ?? []).map((r) => mapCustomer(r as Row)),
+    bookings: (bookings.data ?? []).map((r) => mapBooking(r as Row)),
+    payments: (payments.data ?? []).map((r) => mapPayment(r as Row)),
+    settings: profile.data ? mapProfile(profile.data as Row) : defaultSettings,
+  }
+}
