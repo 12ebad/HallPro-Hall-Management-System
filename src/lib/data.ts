@@ -112,11 +112,29 @@ export function upsertById<T extends { id: string }>(list: T[], row: T): T[] {
 
 export async function fetchAllData(supabase: SupabaseClient, userId: string): Promise<HallProData> {
   const [halls, customers, bookings, payments, profile] = await Promise.all([
-    supabase.from('halls').select('*').order('created_at', { ascending: true }),
-    supabase.from('customers').select('*').order('created_at', { ascending: true }),
-    supabase.from('bookings').select('*').order('created_at', { ascending: true }),
-    supabase.from('payments').select('*').order('payment_date', { ascending: true }),
-    supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
+    supabase
+      .from('halls')
+      .select('id, name, capacity, location, price_per_day, description, is_active')
+      .order('created_at', { ascending: true }),
+    supabase
+      .from('customers')
+      .select('id, full_name, phone, email, address, notes, created_at')
+      .order('created_at', { ascending: true }),
+    supabase
+      .from('bookings')
+      .select(
+        'id, hall_id, customer_id, event_type, event_date, start_time, end_time, status, total_amount, advance_amount, notes, created_at',
+      )
+      .order('created_at', { ascending: true }),
+    supabase
+      .from('payments')
+      .select('id, booking_id, amount, payment_date, method, notes')
+      .order('payment_date', { ascending: true }),
+    supabase
+      .from('profiles')
+      .select('id, business_name, contact_number, address, currency')
+      .eq('id', userId)
+      .maybeSingle(),
   ])
 
   return {

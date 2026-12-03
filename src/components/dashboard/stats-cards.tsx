@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import { motion } from 'framer-motion'
 import { CalendarDays, CheckCircle2, Clock, XCircle, TrendingUp, TrendingDown } from 'lucide-react'
 import AnimatedNumber from './animated-number'
@@ -42,7 +43,7 @@ const tones = {
   },
 } as const
 
-export default function StatsCards({ stats }: { stats: StatItem[] }) {
+function StatsCards({ stats }: { stats: StatItem[] }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
       {stats.map((s, i) => {
@@ -82,3 +83,5 @@ export default function StatsCards({ stats }: { stats: StatItem[] }) {
     </div>
   )
 }
+
+export default memo(StatsCards)

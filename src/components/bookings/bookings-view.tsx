@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
+import dynamic from 'next/dynamic'
 import { Plus, Search, Pencil, Trash2, Download, CalendarDays } from 'lucide-react'
-import BookingForm from '@/components/bookings/booking-form'
 import Modal from '@/components/ui/modal'
 import { Button, Input, Select } from '@/components/ui/field'
 import { useToast } from '@/components/ui/toast'
@@ -18,7 +18,17 @@ import {
   statusColor,
 } from '@/lib/utils'
 
-const PAGE_SIZE = 8
+const BookingForm = dynamic(() => import('@/components/bookings/booking-form'), {
+  ssr: false,
+  loading: () => (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/20 text-sm text-slate-600">
+      Loading form…
+    </div>
+  ),
+})
+
+// Only ever render 20 bookings at a time.
+const PAGE_SIZE = 20
 
 export default function BookingsView() {
   const params = useSearchParams()
@@ -35,16 +45,30 @@ export default function BookingsView() {
   const [deleteTarget, setDeleteTarget] = useState<BookingWithRelations | null>(null)
   const [deleting, setDeleting] = useState(false)
 
+  const hallById = useMemo(() => new Map(halls.map((h) => [h.id, h])), [halls])
+  const customerById = useMemo(() => new Map(customers.map((c) => [c.id, c])), [customers])
+  const paidByBooking = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const p of payments) {
+      map.set(p.booking_id, (map.get(p.booking_id) ?? 0) + p.amount)
+    }
+    return map
+  }, [payments])
+
   const enriched = useMemo<BookingWithRelations[]>(() => {
     return bookings
       .map((b) => {
-        const hall = halls.find((h) => h.id === b.hall_id) ?? null
-        const customer = customers.find((c) => c.id === b.customer_id) ?? null
-        const paid = payments.filter((p) => p.booking_id === b.id).reduce((s, p) => s + p.amount, 0)
-        return { ...b, hall, customer, paid, balance: b.total_amount - paid }
+        const paid = paidByBooking.get(b.id) ?? 0
+        return {
+          ...b,
+          hall: hallById.get(b.hall_id) ?? null,
+          customer: customerById.get(b.customer_id) ?? null,
+          paid,
+          balance: b.total_amount - paid,
+        }
       })
       .sort((a, b) => (a.event_date + a.start_time).localeCompare(b.event_date + b.start_time))
-  }, [bookings, halls, customers, payments])
+  }, [bookings, hallById, customerById, paidByBooking])
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -69,18 +93,22 @@ export default function BookingsView() {
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
-  const pageRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+  const pageRows = useMemo(
+    () => filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [filtered, currentPage]
+  )
 
-  function openNew() {
+  const openNew = useCallback(() => {
     setEditing(null)
     setFormOpen(true)
-  }
-  function openEdit(b: Booking) {
+  }, [])
+
+  const openEdit = useCallback((b: Booking) => {
     setEditing(b)
     setFormOpen(true)
-  }
+  }, [])
 
-  async function confirmDelete() {
+  const confirmDelete = useCallback(async () => {
     if (!deleteTarget) return
     setDeleting(true)
     try {
@@ -92,9 +120,9 @@ export default function BookingsView() {
     } finally {
       setDeleting(false)
     }
-  }
+  }, [deleteTarget, deleteBooking, toast])
 
-  function exportCSV() {
+  const exportCSV = useCallback(() => {
     const rows: (string | number)[][] = [
       ['Date', 'Customer', 'Phone', 'Event', 'Hall', 'Start', 'End', 'Status', 'Total', 'Advance', 'Balance'],
       ...filtered.map((b) => [
@@ -112,7 +140,7 @@ export default function BookingsView() {
       ]),
     ]
     downloadCSV('bookings.csv', rows)
-  }
+  }, [filtered])
 
   return (
     <div className="p-4 md:p-6 space-y-5">

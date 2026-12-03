@@ -1,5 +1,6 @@
 'use client'
 
+import { memo, useMemo } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { ArrowRight, PartyPopper } from 'lucide-react'
@@ -8,12 +9,14 @@ import { cn, statusColor, todayISO } from '@/lib/utils'
 
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-export default function UpcomingBookings({ bookings }: { bookings: BookingWithRelations[] }) {
-  const today = todayISO()
-  const upcoming = bookings
-    .filter((b) => b.event_date >= today && b.status !== 'Cancelled')
-    .sort((a, b) => (a.event_date + a.start_time).localeCompare(b.event_date + b.start_time))
-    .slice(0, 5)
+function UpcomingBookings({ bookings }: { bookings: BookingWithRelations[] }) {
+  const upcoming = useMemo(() => {
+    const today = todayISO()
+    return bookings
+      .filter((b) => b.event_date >= today && b.status !== 'Cancelled')
+      .sort((a, b) => (a.event_date + a.start_time).localeCompare(b.event_date + b.start_time))
+      .slice(0, 5)
+  }, [bookings])
 
   return (
     <div className="space-y-4">
@@ -74,3 +77,5 @@ export default function UpcomingBookings({ bookings }: { bookings: BookingWithRe
     </div>
   )
 }
+
+export default memo(UpcomingBookings)
