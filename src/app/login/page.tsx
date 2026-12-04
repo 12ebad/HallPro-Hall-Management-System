@@ -10,7 +10,7 @@ export default async function LoginPage({
 }) {
   const { redirect } = await searchParams
   return (
-    <AuthShell title="Welcome back" subtitle="Sign in to manage your halls and bookings.">
+    <AuthShell titleKey="auth.welcomeBack" subtitleKey="auth.signInSubtitle">
       <LoginForm redirectTo={redirect ?? '/dashboard'} />
     </AuthShell>
   )

@@ -9,10 +9,12 @@ import { useToast } from '@/components/ui/toast'
 import { useHallData } from '@/lib/store'
 import type { Payment } from '@/lib/types'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
+import { useTranslationCtx } from '@/lib/i18n'
 
 export default function PaymentsView() {
   const { payments, bookings, customers, settings, deletePayment } = useHallData()
   const toast = useToast()
+  const { t } = useTranslationCtx()
   const [search, setSearch] = useState('')
   const [formOpen, setFormOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<Payment | null>(null)
@@ -53,10 +55,10 @@ export default function PaymentsView() {
     setDeleting(true)
     try {
       await deletePayment(deleteTarget.id)
-      toast.success('Payment deleted')
+      toast.success(t('payments.deleted'))
       setDeleteTarget(null)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not delete the payment.')
+      toast.error(err instanceof Error ? err.message : t('payments.deleteError'))
     } finally {
       setDeleting(false)
     }
@@ -66,30 +68,30 @@ export default function PaymentsView() {
     <div className="p-4 md:p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Payments</h1>
-          <p className="text-sm text-slate-500">Track advances and payments against bookings</p>
+          <h1 className="text-2xl font-bold text-slate-900">{t('payments.title')}</h1>
+          <p className="text-sm text-slate-500">{t('payments.subtitle')}</p>
         </div>
         <Button className="sm:ml-auto" onClick={() => setFormOpen(true)}>
-          <Plus size={16} /> Record Payment
+          <Plus size={16} /> {t('payments.recordPayment')}
         </Button>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
           <div className="flex items-center gap-2 text-emerald-700 text-xs font-medium">
-            <TrendingUp size={14} /> Total Collected
+            <TrendingUp size={14} /> {t('payments.totalCollected')}
           </div>
           <div className="text-2xl font-bold text-emerald-900 mt-2">{formatCurrency(collected, settings.currency)}</div>
         </div>
         <div className="rounded-2xl border border-brand-100 bg-brand-50 p-4">
           <div className="flex items-center gap-2 text-brand-700 text-xs font-medium">
-            <Wallet size={14} /> Total Billed
+            <Wallet size={14} /> {t('payments.totalBilled')}
           </div>
           <div className="text-2xl font-bold text-brand-900 mt-2">{formatCurrency(billed, settings.currency)}</div>
         </div>
         <div className="rounded-2xl border border-rose-100 bg-rose-50 p-4">
           <div className="flex items-center gap-2 text-rose-700 text-xs font-medium">
-            <AlertCircle size={14} /> Outstanding
+            <AlertCircle size={14} /> {t('payments.outstanding')}
           </div>
           <div className="text-2xl font-bold text-rose-900 mt-2">{formatCurrency(outstanding, settings.currency)}</div>
         </div>
@@ -101,7 +103,7 @@ export default function PaymentsView() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search payments..."
+            placeholder={t('payments.searchPlaceholder')}
             className="pl-9"
           />
         </div>
@@ -111,9 +113,9 @@ export default function PaymentsView() {
         {filtered.length === 0 ? (
           <div className="py-16 text-center">
             <Wallet className="mx-auto text-slate-300 mb-2" size={36} />
-            <p className="text-sm text-slate-400">No payments recorded yet.</p>
+            <p className="text-sm text-slate-400">{t('payments.noPayments')}</p>
             <Button className="mt-3" onClick={() => setFormOpen(true)}>
-              <Plus size={16} /> Record a payment
+              <Plus size={16} /> {t('payments.recordPaymentShort')}
             </Button>
           </div>
         ) : (
@@ -121,13 +123,13 @@ export default function PaymentsView() {
             <table className="w-full text-sm min-w-[720px]">
               <thead>
                 <tr className="text-left text-slate-500 border-b border-slate-100 bg-slate-50/60">
-                  <th className="px-4 py-3 font-medium">Date</th>
-                  <th className="px-4 py-3 font-medium">Customer</th>
-                  <th className="px-4 py-3 font-medium">Booking</th>
-                  <th className="px-4 py-3 font-medium">Method</th>
-                  <th className="px-4 py-3 font-medium">Amount</th>
-                  <th className="px-4 py-3 font-medium">Notes</th>
-                  <th className="px-4 py-3 font-medium text-right">Actions</th>
+                  <th className="px-4 py-3 font-medium">{t('payments.date')}</th>
+                  <th className="px-4 py-3 font-medium">{t('payments.customer')}</th>
+                  <th className="px-4 py-3 font-medium">{t('payments.booking')}</th>
+                  <th className="px-4 py-3 font-medium">{t('payments.method')}</th>
+                  <th className="px-4 py-3 font-medium">{t('payments.amount')}</th>
+                  <th className="px-4 py-3 font-medium">{t('payments.notes')}</th>
+                  <th className="px-4 py-3 font-medium text-right">{t('bookings.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -136,11 +138,11 @@ export default function PaymentsView() {
                     <td className="px-4 py-3 whitespace-nowrap text-slate-700">{formatDate(p.payment_date)}</td>
                     <td className="px-4 py-3 font-medium text-slate-800">{p.customer?.full_name ?? '—'}</td>
                     <td className="px-4 py-3 text-slate-600">
-                      {p.booking ? `${p.booking.event_type} · ${formatDate(p.booking.event_date)}` : '—'}
+                      {p.booking ? `${t('event.' + p.booking.event_type)} · ${formatDate(p.booking.event_date)}` : '—'}
                     </td>
                     <td className="px-4 py-3">
                       <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                        {p.method}
+                        {t('method.' + p.method)}
                       </span>
                     </td>
                     <td className={cn('px-4 py-3 font-semibold whitespace-nowrap text-emerald-600')}>
@@ -152,7 +154,7 @@ export default function PaymentsView() {
                         <button
                           onClick={() => setDeleteTarget(p)}
                           className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                          aria-label="Delete"
+                          aria-label={t('common.delete')}
                         >
                           <Trash2 size={15} />
                         </button>
@@ -171,27 +173,25 @@ export default function PaymentsView() {
       <Modal
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
-        title="Delete payment?"
+        title={t('payments.deletePayment')}
         maxWidth="max-w-sm"
         footer={
           <>
             <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               variant="danger"
               disabled={deleting}
               onClick={confirmDelete}
             >
-              {deleting ? 'Deleting…' : 'Delete'}
+              {deleting ? t('common.deleting') : t('common.delete')}
             </Button>
           </>
         }
       >
         <p className="text-sm text-slate-600">
-          This will remove the payment of{' '}
-          <span className="font-medium text-slate-800">{formatCurrency(deleteTarget?.amount ?? 0, settings.currency)}</span>. This action
-          cannot be undone.
+          {t('payments.deleteConfirm')} <span className="font-medium text-slate-800">{formatCurrency(deleteTarget?.amount ?? 0, settings.currency)}</span>.
         </p>
       </Modal>
     </div>

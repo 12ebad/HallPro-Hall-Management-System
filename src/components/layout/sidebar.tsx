@@ -15,17 +15,19 @@ import {
   Building,
   Loader2,
 } from 'lucide-react'
+import { useTranslationCtx } from '@/lib/i18n'
 
 const nav = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/bookings', label: 'Bookings', icon: CalendarDays },
-  { href: '/customers', label: 'Customers', icon: Users },
-  { href: '/payments', label: 'Payments', icon: Wallet },
-  { href: '/reports', label: 'Reports', icon: BarChart3 },
-  { href: '/settings', label: 'Settings', icon: Settings },
+  { href: '/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
+  { href: '/bookings', labelKey: 'nav.bookings', icon: CalendarDays },
+  { href: '/customers', labelKey: 'nav.customers', icon: Users },
+  { href: '/payments', labelKey: 'nav.payments', icon: Wallet },
+  { href: '/reports', labelKey: 'nav.reports', icon: BarChart3 },
+  { href: '/settings', labelKey: 'nav.settings', icon: Settings },
 ]
 
 export default function Sidebar({ businessName }: { businessName: string }) {
+  const { t } = useTranslationCtx()
   const pathname = usePathname()
   const router = useRouter()
   const [loggingOut, setLoggingOut] = useState(false)
@@ -35,8 +37,6 @@ export default function Sidebar({ businessName }: { businessName: string }) {
 
   const activeIndex = nav.findIndex((n) => pathname === n.href || pathname.startsWith(n.href + '/'))
 
-  // Keep focus inside the menu after a sidebar link is activated so the
-  // arrow keys keep working without having to click again.
   useEffect(() => {
     if (!restoreFocusRef.current) return
     restoreFocusRef.current = false
@@ -99,7 +99,7 @@ export default function Sidebar({ businessName }: { businessName: string }) {
             <div className="text-base font-semibold leading-tight text-white truncate max-w-[150px]">
               {businessName}
             </div>
-            <div className="text-[11px] text-brand-200/70">Hall Management</div>
+            <div className="text-[11px] text-brand-200/70">{t('app.tagline')}</div>
           </div>
         </div>
       </div>
@@ -133,7 +133,7 @@ export default function Sidebar({ businessName }: { businessName: string }) {
                 />
               )}
               <Icon size={18} className="relative z-10" />
-              <span className="relative z-10">{n.label}</span>
+              <span className="relative z-10">{t(n.labelKey)}</span>
             </Link>
           )
         })}
@@ -146,11 +146,11 @@ export default function Sidebar({ businessName }: { businessName: string }) {
           className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-brand-100/70 hover:bg-white/5 hover:text-white transition disabled:opacity-60"
         >
           {loggingOut ? <Loader2 size={18} className="animate-spin" /> : <LogOut size={18} />}
-          Logout
+          {t('nav.logout')}
         </button>
       </div>
 
-      <div className="px-5 py-4 text-[11px] text-brand-200/50">Book • Manage • Celebrate</div>
+      <div className="px-5 py-4 text-[11px] text-brand-200/50">{t('sidebar.bookManageCelebrate')}</div>
     </aside>
   )
 }

@@ -9,10 +9,12 @@ import { useToast } from '@/components/ui/toast'
 import { useHallData } from '@/lib/store'
 import type { Hall } from '@/lib/types'
 import { cn, formatCurrency } from '@/lib/utils'
+import { useTranslationCtx } from '@/lib/i18n'
 
 export default function HallsView() {
   const { halls, bookings, settings, deleteHall } = useHallData()
   const toast = useToast()
+  const { t, isUrdu } = useTranslationCtx()
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Hall | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Hall | null>(null)
@@ -32,10 +34,10 @@ export default function HallsView() {
     setDeleting(true)
     try {
       await deleteHall(deleteTarget.id)
-      toast.success('Hall deleted')
+      toast.success(t('hall.deleted'))
       setDeleteTarget(null)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not delete the hall.')
+      toast.error(err instanceof Error ? err.message : t('hall.deleteError'))
     } finally {
       setDeleting(false)
     }
@@ -45,20 +47,22 @@ export default function HallsView() {
     <div className="p-4 md:p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Hall Details</h1>
-          <p className="text-sm text-slate-500">{halls.length} hall{halls.length === 1 ? '' : 's'} in your venue</p>
+          <h1 className="text-2xl font-bold text-slate-900">{t('hall.title')}</h1>
+          <p className="text-sm text-slate-500">
+            {halls.length} {isUrdu ? t('hall.subtitle').replace('{s}', '') : t('hall.subtitle').replace('{s}', halls.length === 1 ? '' : 's')}
+          </p>
         </div>
         <Button className="sm:ml-auto" onClick={openNew}>
-          <Plus size={16} /> New Hall
+          <Plus size={16} /> {t('hall.newHall')}
         </Button>
       </div>
 
       {halls.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 py-16 text-center">
           <Building2 className="mx-auto text-slate-300 mb-2" size={36} />
-          <p className="text-sm text-slate-400">No halls added yet.</p>
+          <p className="text-sm text-slate-400">{t('hall.noHalls')}</p>
           <Button className="mt-3" onClick={openNew}>
-            <Plus size={16} /> Add a hall
+            <Plus size={16} /> {t('hall.addHall')}
           </Button>
         </div>
       ) : (
@@ -78,7 +82,7 @@ export default function HallsView() {
                       h.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
                     )}
                   >
-                    {h.is_active ? 'Active' : 'Inactive'}
+                    {h.is_active ? t('hall.active') : t('hall.inactive')}
                   </span>
                 </div>
                 <div className="p-4">
@@ -104,7 +108,7 @@ export default function HallsView() {
                   {h.description && <p className="text-xs text-slate-500 mt-1 line-clamp-2">{h.description}</p>}
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3 text-xs text-slate-500">
                     <span className="inline-flex items-center gap-1">
-                      <Users size={13} /> {h.capacity} guests
+                      <Users size={13} /> {h.capacity} {t('hall.capacity')}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <MapPin size={13} /> {h.location || '—'}
@@ -112,11 +116,11 @@ export default function HallsView() {
                   </div>
                   <div className="flex items-center justify-between mt-4 pt-3 border-t border-slate-100">
                     <div>
-                      <div className="text-[11px] text-slate-400">Price / day</div>
+                      <div className="text-[11px] text-slate-400">{t('hall.pricePerDay')}</div>
                       <div className="text-sm font-semibold text-brand-700">{formatCurrency(h.price_per_day, settings.currency)}</div>
                     </div>
                     <div className="text-right">
-                      <div className="text-[11px] text-slate-400">Bookings</div>
+                      <div className="text-[11px] text-slate-400">{t('hall.bookings')}</div>
                       <div className="text-sm font-semibold text-slate-700">{count}</div>
                     </div>
                   </div>
@@ -132,26 +136,25 @@ export default function HallsView() {
       <Modal
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
-        title="Delete hall?"
+        title={t('hall.deleteHall')}
         maxWidth="max-w-sm"
         footer={
           <>
             <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               variant="danger"
               disabled={deleting}
               onClick={confirmDelete}
             >
-              {deleting ? 'Deleting…' : 'Delete'}
+              {deleting ? 'Deleting…' : t('common.delete')}
             </Button>
           </>
         }
       >
         <p className="text-sm text-slate-600">
-          Deleting <span className="font-medium text-slate-800">{deleteTarget?.name}</span> will also remove its
-          bookings. This cannot be undone.
+          {t('hall.deleteConfirm')} <span className="font-medium text-slate-800">{deleteTarget?.name}</span>.
         </p>
       </Modal>
     </div>

@@ -6,9 +6,11 @@ import { Button, Input, Label, Select, Textarea } from '@/components/ui/field'
 import { useHallData } from '@/lib/store'
 import { PAYMENT_METHODS, type PaymentMethod } from '@/lib/types'
 import { formatCurrency, todayISO } from '@/lib/utils'
+import { useTranslationCtx } from '@/lib/i18n'
 
 export default function PaymentForm({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { bookings, customers, payments, settings, addPayment } = useHallData()
+  const { t } = useTranslationCtx()
 
   const options = useMemo(() => {
     return bookings
@@ -40,13 +42,13 @@ export default function PaymentForm({ open, onClose }: { open: boolean; onClose:
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
-    if (!bookingId) return setError('Please select a booking.')
-    if (!selected) return setError('Please select a booking.')
-    if (!amount || Number(amount) <= 0) return setError('Enter a valid amount.')
+    if (!bookingId) return setError(t('payment.form.errors.selectBooking'))
+    if (!selected) return setError(t('payment.form.errors.selectBooking'))
+    if (!amount || Number(amount) <= 0) return setError(t('payment.form.errors.validAmount'))
     const balance = selected.balance ?? 0
-    if (balance <= 0) return setError('This booking is already fully paid.')
+    if (balance <= 0) return setError(t('payment.form.errors.fullyPaid'))
     if (Number(amount) > balance)
-      return setError(`Amount cannot exceed the remaining balance of ${formatCurrency(balance, settings.currency)}.`)
+      return setError(`${t('payment.form.errors.exceedsBalance')} ${formatCurrency(balance, settings.currency)}.`)
     setSaving(true)
     try {
       await addPayment({
@@ -58,7 +60,7 @@ export default function PaymentForm({ open, onClose }: { open: boolean; onClose:
       })
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save the payment.')
+      setError(err instanceof Error ? err.message : t('payment.form.errors.save'))
     } finally {
       setSaving(false)
     }
@@ -68,27 +70,27 @@ export default function PaymentForm({ open, onClose }: { open: boolean; onClose:
     <Modal
       open={open}
       onClose={onClose}
-      title="Record Payment"
-      subtitle="Add a payment against a booking"
+      title={t('payment.form.title')}
+      subtitle={t('payment.form.subtitle')}
       footer={
         <>
           <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="payment-form" disabled={saving}>
-            {saving ? 'Saving…' : 'Save Payment'}
+            {saving ? t('common.saving') : t('payments.recordPayment')}
           </Button>
         </>
       }
     >
       <form id="payment-form" onSubmit={submit} className="space-y-4">
         <div>
-          <Label>Booking</Label>
+          <Label>{t('payment.form.booking')}</Label>
           <Select value={bookingId} onChange={(e) => onBookingChange(e.target.value)}>
-            {options.length === 0 && <option value="">No active bookings</option>}
+            {options.length === 0 && <option value="">{t('payment.form.noBookings')}</option>}
             {options.map((o) => (
               <option key={o.id} value={o.id}>
-                {o.customer?.full_name ?? 'Customer'} · {o.event_type} · {o.event_date}
+                {o.customer?.full_name ?? t('bookings.customer')} · {t('event.' + o.event_type)} · {o.event_date}
               </option>
             ))}
           </Select>
@@ -97,52 +99,52 @@ export default function PaymentForm({ open, onClose }: { open: boolean; onClose:
         {selected && (
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="rounded-lg bg-slate-50 px-2 py-2">
-              <div className="text-[11px] text-slate-400">Total</div>
+              <div className="text-[11px] text-slate-400">{t('payment.form.total')}</div>
               <div className="text-sm font-semibold text-slate-800">{formatCurrency(selected.total_amount, settings.currency)}</div>
             </div>
             <div className="rounded-lg bg-slate-50 px-2 py-2">
-              <div className="text-[11px] text-slate-400">Paid</div>
+              <div className="text-[11px] text-slate-400">{t('payment.form.paid')}</div>
               <div className="text-sm font-semibold text-emerald-600">{formatCurrency(selected.paid, settings.currency)}</div>
             </div>
             <div className="rounded-lg bg-slate-50 px-2 py-2">
-              <div className="text-[11px] text-slate-400">Balance</div>
+              <div className="text-[11px] text-slate-400">{t('payment.form.balance')}</div>
               <div className="text-sm font-semibold text-rose-600">{formatCurrency(selected.balance, settings.currency)}</div>
             </div>
           </div>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <Label>Amount</Label>
-            <Input
-              type="number"
-              min={0}
-              max={selected ? Math.max(0, selected.balance ?? 0) : undefined}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="0"
-            />
-          </div>
-          <div>
-            <Label>Payment date</Label>
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </div>
+            <div>
+              <Label>{t('payment.form.amount')}</Label>
+              <Input
+                type="number"
+                min={0}
+                max={selected ? Math.max(0, selected.balance ?? 0) : undefined}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder={t('payment.form.amountPlaceholder')}
+              />
+            </div>
+            <div>
+              <Label>{t('payment.form.date')}</Label>
+              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            </div>
         </div>
 
         <div>
-          <Label>Method</Label>
+          <Label>{t('payment.form.method')}</Label>
           <Select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
             {PAYMENT_METHODS.map((m) => (
               <option key={m} value={m}>
-                {m}
+                {t('method.' + m)}
               </option>
             ))}
           </Select>
         </div>
 
         <div>
-          <Label>Notes</Label>
-          <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional notes..." />
+          <Label>{t('payment.form.notes')}</Label>
+          <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('payment.form.notesPlaceholder')} />
         </div>
 
         {error && <p className="text-sm text-rose-600 bg-rose-50 rounded-lg px-3 py-2">{error}</p>}

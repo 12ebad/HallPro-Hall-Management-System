@@ -3,16 +3,18 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { CalendarDays, LayoutDashboard, Settings, Users, Wallet } from 'lucide-react'
+import { useTranslationCtx } from '@/lib/i18n'
 
 const nav = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/bookings', label: 'Bookings', icon: CalendarDays },
-  { href: '/customers', label: 'Customers', icon: Users },
-  { href: '/payments', label: 'Payments', icon: Wallet },
-  { href: '/settings', label: 'Settings', icon: Settings },
+  { href: '/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
+  { href: '/bookings', labelKey: 'nav.bookings', icon: CalendarDays },
+  { href: '/customers', labelKey: 'nav.customers', icon: Users },
+  { href: '/payments', labelKey: 'nav.payments', icon: Wallet },
+  { href: '/settings', labelKey: 'nav.settings', icon: Settings },
 ]
 
 export default function MobileNav() {
+  const { t } = useTranslationCtx()
   const pathname = usePathname()
 
   return (
@@ -32,7 +34,7 @@ export default function MobileNav() {
               }`}
             >
               <Icon size={20} />
-              {item.label}
+              {t(item.labelKey)}
             </Link>
           )
         })}

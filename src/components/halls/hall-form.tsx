@@ -5,6 +5,7 @@ import Modal from '@/components/ui/modal'
 import { Button, Input, Label, Textarea } from '@/components/ui/field'
 import { useHallData } from '@/lib/store'
 import type { Hall } from '@/lib/types'
+import { useTranslationCtx } from '@/lib/i18n'
 
 export default function HallForm({
   open,
@@ -16,6 +17,7 @@ export default function HallForm({
   onClose: () => void
 }) {
   const { addHall, updateHall } = useHallData()
+  const { t } = useTranslationCtx()
   const [name, setName] = useState(initial?.name ?? '')
   const [capacity, setCapacity] = useState(String(initial?.capacity ?? ''))
   const [location, setLocation] = useState(initial?.location ?? '')
@@ -53,15 +55,15 @@ export default function HallForm({
     <Modal
       open={open}
       onClose={onClose}
-      title={initial ? 'Edit Hall' : 'New Hall'}
-      subtitle={initial ? 'Update hall details' : 'Add a new hall'}
+      title={initial ? t('hall.form.editTitle') : t('hall.form.title')}
+      subtitle={initial ? t('hall.form.editSubtitle') : t('hall.form.subtitle')}
       footer={
         <>
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" form="hall-form" disabled={saving}>
-            {saving ? 'Saving…' : initial ? 'Save Changes' : 'Add Hall'}
+            {saving ? t('common.saving') : initial ? t('common.update') : t('hall.newHall')}
           </Button>
         </>
       }

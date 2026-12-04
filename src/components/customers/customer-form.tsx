@@ -5,6 +5,7 @@ import Modal from '@/components/ui/modal'
 import { Button, Input, Label, Textarea } from '@/components/ui/field'
 import { useHallData } from '@/lib/store'
 import type { Customer } from '@/lib/types'
+import { useTranslationCtx } from '@/lib/i18n'
 
 export default function CustomerForm({
   open,
@@ -16,6 +17,7 @@ export default function CustomerForm({
   onClose: () => void
 }) {
   const { addCustomer, updateCustomer } = useHallData()
+  const { t } = useTranslationCtx()
   const [fullName, setFullName] = useState(initial?.full_name ?? '')
   const [phone, setPhone] = useState(initial?.phone ?? '')
   const [email, setEmail] = useState(initial?.email ?? '')
@@ -27,7 +29,7 @@ export default function CustomerForm({
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
-    if (!fullName.trim()) return setError('Customer name is required.')
+    if (!fullName.trim()) return setError(t('customer.form.errors.required'))
     const payload = {
       full_name: fullName.trim(),
       phone: phone.trim() || null,
@@ -41,7 +43,7 @@ export default function CustomerForm({
       else await addCustomer(payload)
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save the customer.')
+      setError(err instanceof Error ? err.message : t('customer.form.errors.save'))
     } finally {
       setSaving(false)
     }
@@ -51,41 +53,41 @@ export default function CustomerForm({
     <Modal
       open={open}
       onClose={onClose}
-      title={initial ? 'Edit Customer' : 'New Customer'}
-      subtitle={initial ? 'Update customer details' : 'Add a new customer'}
+      title={initial ? t('customer.form.editTitle') : t('customer.form.title')}
+      subtitle={initial ? t('customer.form.editSubtitle') : t('customer.form.subtitle')}
       footer={
         <>
           <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="customer-form" disabled={saving}>
-            {saving ? 'Saving…' : initial ? 'Save Changes' : 'Add Customer'}
+            {saving ? t('common.saving') : initial ? t('common.update') : t('customers.newCustomer')}
           </Button>
         </>
       }
     >
       <form id="customer-form" onSubmit={submit} className="space-y-4">
         <div>
-          <Label>Full name</Label>
-          <Input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="e.g. Ayesha Khan" />
+          <Label>{t('customer.form.fullName')}</Label>
+          <Input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder={t('customer.form.fullNamePlaceholder')} />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <Label>Phone</Label>
-            <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+92 3xx xxxxxxx" />
+            <Label>{t('customer.form.phone')}</Label>
+            <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t('customer.form.phonePlaceholder')} />
           </div>
           <div>
-            <Label>Email</Label>
-            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
+            <Label>{t('customer.form.email')}</Label>
+            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('customer.form.emailPlaceholder')} />
           </div>
         </div>
         <div>
-          <Label>Address</Label>
-          <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Street, city" />
+          <Label>{t('customer.form.address')}</Label>
+          <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder={t('customer.form.addressPlaceholder')} />
         </div>
         <div>
-          <Label>Notes</Label>
-          <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional notes..." />
+          <Label>{t('customer.form.notes')}</Label>
+          <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('customer.form.notesPlaceholder')} />
         </div>
         {error && <p className="text-sm text-rose-600 bg-rose-50 rounded-lg px-3 py-2">{error}</p>}
       </form>

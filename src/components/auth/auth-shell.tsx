@@ -2,22 +2,24 @@
 
 import { motion } from 'framer-motion'
 import { Building, CalendarCheck, ShieldCheck, Sparkles } from 'lucide-react'
+import { useTranslationCtx } from '@/lib/i18n'
 
 const highlights = [
-  { icon: CalendarCheck, title: 'Bookings in one place', text: 'Track halls, events and customers effortlessly.' },
-  { icon: ShieldCheck, title: 'Secure by default', text: 'Your data is protected with Supabase auth and RLS.' },
-  { icon: Sparkles, title: 'Delightful to use', text: 'Smooth, animated interface built with Framer Motion.' },
+  { icon: CalendarCheck, titleKey: 'auth.highlightBookings', textKey: 'auth.highlightBookingsText' },
+  { icon: ShieldCheck, titleKey: 'auth.highlightSecure', textKey: 'auth.highlightSecureText' },
+  { icon: Sparkles, titleKey: 'auth.highlightSmooth', textKey: 'auth.highlightSmoothText' },
 ]
 
 export default function AuthShell({
-  title,
-  subtitle,
+  titleKey,
+  subtitleKey,
   children,
 }: {
-  title: string
-  subtitle: string
+  titleKey: string
+  subtitleKey: string
   children: React.ReactNode
 }) {
+  const { t } = useTranslationCtx()
   return (
     <div className="min-h-screen grid lg:grid-cols-2 bg-slate-50">
       <div className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-brand-950 p-12 text-white">
@@ -45,7 +47,7 @@ export default function AuthShell({
           </div>
           <div>
             <div className="text-lg font-semibold leading-tight">HallPro</div>
-            <div className="text-[11px] text-brand-200/70">Hall Management System</div>
+            <div className="text-[11px] text-brand-200/70">{t('app.tagline')}</div>
           </div>
         </motion.div>
 
@@ -56,7 +58,7 @@ export default function AuthShell({
             transition={{ duration: 0.6, delay: 0.1 }}
             className="text-4xl font-bold leading-tight max-w-md"
           >
-            Book · Manage · Celebrate — all in one dashboard.
+            {t('auth.bookManageCelebrate')}
           </motion.h2>
 
           <div className="space-y-4">
@@ -64,7 +66,7 @@ export default function AuthShell({
               const Icon = h.icon
               return (
                 <motion.div
-                  key={h.title}
+                  key={h.titleKey}
                   initial={{ opacity: 0, x: -16 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.5, delay: 0.2 + i * 0.1 }}
@@ -74,8 +76,8 @@ export default function AuthShell({
                     <Icon size={17} />
                   </div>
                   <div>
-                    <div className="text-sm font-medium">{h.title}</div>
-                    <div className="text-xs text-brand-200/70">{h.text}</div>
+                    <div className="text-sm font-medium">{t(h.titleKey)}</div>
+                    <div className="text-xs text-brand-200/70">{t(h.textKey)}</div>
                   </div>
                 </motion.div>
               )
@@ -83,7 +85,7 @@ export default function AuthShell({
           </div>
         </div>
 
-        <div className="relative z-10 text-[11px] text-brand-200/50">© {new Date().getFullYear()} HallPro</div>
+        <div className="relative z-10 text-[11px] text-brand-200/50">{t('auth.copyright')}</div>
       </div>
 
       <div className="flex items-center justify-center p-6">
@@ -99,8 +101,8 @@ export default function AuthShell({
             </div>
             <div className="text-base font-semibold text-slate-900">HallPro</div>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-          <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
+          <h1 className="text-2xl font-bold text-slate-900">{t(titleKey)}</h1>
+          <p className="mt-1 text-sm text-slate-500">{t(subtitleKey)}</p>
           <div className="mt-6">{children}</div>
         </motion.div>
       </div>

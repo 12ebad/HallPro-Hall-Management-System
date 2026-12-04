@@ -3,9 +3,7 @@
 import MobileNav from '@/components/layout/mobile-nav'
 import Sidebar from '@/components/layout/sidebar'
 import Topbar from '@/components/layout/topbar'
-import { ToastProvider } from '@/components/ui/toast'
-import { HallDataProvider, useHallData } from '@/lib/store'
-import type { HallProData } from '@/lib/data'
+import { useHallData } from '@/lib/store'
 
 function Shell({ children, userEmail }: { children: React.ReactNode; userEmail: string | null }) {
   const { settings } = useHallData()
@@ -23,20 +21,10 @@ function Shell({ children, userEmail }: { children: React.ReactNode; userEmail: 
 
 export default function AppShell({
   children,
-  initialData,
-  userId,
   userEmail,
 }: {
   children: React.ReactNode
-  initialData: HallProData
-  userId: string | null
   userEmail: string | null
 }) {
-  return (
-    <HallDataProvider key={userId ?? 'demo'} initialData={initialData} userId={userId}>
-      <ToastProvider>
-        <Shell userEmail={userEmail}>{children}</Shell>
-      </ToastProvider>
-    </HallDataProvider>
-  )
+  return <Shell userEmail={userEmail}>{children}</Shell>
 }

@@ -9,10 +9,12 @@ import { useToast } from '@/components/ui/toast'
 import { useHallData } from '@/lib/store'
 import type { Customer } from '@/lib/types'
 import { formatCurrency } from '@/lib/utils'
+import { useTranslationCtx } from '@/lib/i18n'
 
 export default function CustomersView() {
   const { customers, bookings, settings, deleteCustomer } = useHallData()
   const toast = useToast()
+  const { t } = useTranslationCtx()
   const [search, setSearch] = useState('')
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Customer | null>(null)
@@ -48,10 +50,10 @@ export default function CustomersView() {
     setDeleting(true)
     try {
       await deleteCustomer(deleteTarget.id)
-      toast.success('Customer deleted')
+      toast.success(t('customers.deleted'))
       setDeleteTarget(null)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not delete the customer.')
+      toast.error(err instanceof Error ? err.message : t('customers.deleteError'))
     } finally {
       setDeleting(false)
     }
@@ -61,11 +63,11 @@ export default function CustomersView() {
     <div className="p-4 md:p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Customers</h1>
-          <p className="text-sm text-slate-500">{customers.length} customer{customers.length === 1 ? '' : 's'}</p>
+          <h1 className="text-2xl font-bold text-slate-900">{t('customers.title')}</h1>
+          <p className="text-sm text-slate-500">{customers.length} {t('customers.customer')}</p>
         </div>
         <Button className="sm:ml-auto" onClick={openNew}>
-          <Plus size={16} /> New Customer
+          <Plus size={16} /> {t('customers.newCustomer')}
         </Button>
       </div>
 
@@ -75,7 +77,7 @@ export default function CustomersView() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search customers..."
+            placeholder={t('customers.searchPlaceholder')}
             className="pl-9"
           />
         </div>
@@ -85,9 +87,9 @@ export default function CustomersView() {
         {rows.length === 0 ? (
           <div className="py-16 text-center">
             <Users className="mx-auto text-slate-300 mb-2" size={36} />
-            <p className="text-sm text-slate-400">No customers found.</p>
+            <p className="text-sm text-slate-400">{t('customers.noCustomers')}</p>
             <Button className="mt-3" onClick={openNew}>
-              <Plus size={16} /> Add a customer
+              <Plus size={16} /> {t('customers.addCustomer')}
             </Button>
           </div>
         ) : (
@@ -95,12 +97,12 @@ export default function CustomersView() {
             <table className="w-full text-sm min-w-[760px]">
               <thead>
                 <tr className="text-left text-slate-500 border-b border-slate-100 bg-slate-50/60">
-                  <th className="px-4 py-3 font-medium">Customer</th>
-                  <th className="px-4 py-3 font-medium">Contact</th>
-                  <th className="px-4 py-3 font-medium">Address</th>
-                  <th className="px-4 py-3 font-medium">Bookings</th>
-                  <th className="px-4 py-3 font-medium">Total Value</th>
-                  <th className="px-4 py-3 font-medium text-right">Actions</th>
+                  <th className="px-4 py-3 font-medium">{t('customers.customer')}</th>
+                  <th className="px-4 py-3 font-medium">{t('customers.contact')}</th>
+                  <th className="px-4 py-3 font-medium">{t('customers.address')}</th>
+                  <th className="px-4 py-3 font-medium">{t('customers.bookings')}</th>
+                  <th className="px-4 py-3 font-medium">{t('customers.totalValue')}</th>
+                  <th className="px-4 py-3 font-medium text-right">{t('bookings.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -147,14 +149,14 @@ export default function CustomersView() {
                         <button
                           onClick={() => openEdit(c)}
                           className="p-1.5 rounded-lg text-slate-400 hover:bg-brand-50 hover:text-brand-600"
-                          aria-label="Edit"
+                          aria-label={t('common.edit')}
                         >
                           <Pencil size={15} />
                         </button>
                         <button
                           onClick={() => setDeleteTarget(c)}
                           className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                          aria-label="Delete"
+                          aria-label={t('common.delete')}
                         >
                           <Trash2 size={15} />
                         </button>
@@ -175,26 +177,25 @@ export default function CustomersView() {
       <Modal
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
-        title="Delete customer?"
+        title={t('customers.deleteCustomer')}
         maxWidth="max-w-sm"
         footer={
           <>
             <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               variant="danger"
               disabled={deleting}
               onClick={confirmDelete}
             >
-              {deleting ? 'Deleting…' : 'Delete'}
+              {deleting ? t('common.deleting') : t('common.delete')}
             </Button>
           </>
         }
       >
         <p className="text-sm text-slate-600">
-          Deleting <span className="font-medium text-slate-800">{deleteTarget?.full_name}</span> will also remove their
-          bookings and related payments. This cannot be undone.
+          {t('customers.deleteConfirm')} <span className="font-medium text-slate-800">{deleteTarget?.full_name}</span>.
         </p>
       </Modal>
     </div>

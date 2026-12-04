@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react'
 import { Input, Label } from '@/components/ui/field'
+import { useTranslationCtx } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import {
   applyDarkMode,
@@ -27,7 +28,6 @@ import {
   savePreferences,
   saveProfile,
   type AppPreferences,
-  type Language,
   type ProfileSettings,
 } from '@/lib/preferences'
 
@@ -105,6 +105,7 @@ function Toggle({
 
 export default function SettingsView() {
   const router = useRouter()
+  const { t, language, setLanguage } = useTranslationCtx()
   const [profile, setProfile] = useState<ProfileSettings>(defaultProfile)
   const [draft, setDraft] = useState<ProfileSettings>(defaultProfile)
   const [preferences, setPreferences] = useState<AppPreferences>(defaultPreferences)
@@ -167,7 +168,7 @@ export default function SettingsView() {
       const dataUrl = await fileToAvatar(file)
       setDraft((current) => ({ ...current, photo: dataUrl }))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load the photo.')
+      setError(err instanceof Error ? err.message : t('settings.photoLoadError'))
     } finally {
       setUploading(false)
     }
@@ -190,13 +191,13 @@ export default function SettingsView() {
     }
   }
 
-  const displayName = profile.name.trim() || 'Administrator'
+  const displayName = profile.name.trim() || t('common.administrator')
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 p-4 pb-24 md:p-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-50">Settings</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">Manage your profile and preferences</p>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-50">{t('settings.title')}</h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{t('settings.subtitle')}</p>
       </div>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
@@ -217,7 +218,7 @@ export default function SettingsView() {
           <div className="min-w-0 flex-1">
             <div className="truncate text-base font-semibold text-slate-900 dark:text-slate-50">{displayName}</div>
             <div className="truncate text-sm text-slate-500 dark:text-slate-400">
-              {profile.phone || 'Add your phone number'}
+              {profile.phone || t('settings.addPhone')}
             </div>
           </div>
           {!editing && (
@@ -226,7 +227,7 @@ export default function SettingsView() {
               onClick={startEditing}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
-              <Pencil size={14} /> Edit
+              <Pencil size={14} /> {t('common.edit')}
             </button>
           )}
         </div>
@@ -253,7 +254,7 @@ export default function SettingsView() {
                   onClick={() => photoInput.current?.click()}
                   disabled={uploading}
                   className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-60"
-                  aria-label="Upload photo"
+                  aria-label={t('settings.uploadPhoto')}
                 >
                   {uploading ? <Loader2 size={13} className="animate-spin" /> : <Camera size={13} />}
                 </button>
@@ -269,14 +270,14 @@ export default function SettingsView() {
                 />
               </div>
               <div className="space-y-1">
-                <p className="text-xs font-medium text-slate-600 dark:text-slate-300">Profile photo</p>
+                <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{t('settings.profilePhoto')}</p>
                 <div className="flex items-center gap-3 text-xs">
                   <button
                     type="button"
                     onClick={() => photoInput.current?.click()}
                     className="font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400"
                   >
-                    Upload new
+                    {t('settings.uploadNew')}
                   </button>
                   {draft.photo && (
                     <button
@@ -284,7 +285,7 @@ export default function SettingsView() {
                       onClick={removePhoto}
                       className="font-medium text-rose-600 hover:text-rose-700 dark:text-rose-400"
                     >
-                      Remove
+                      {t('settings.removePhoto')}
                     </button>
                   )}
                 </div>
@@ -292,23 +293,23 @@ export default function SettingsView() {
             </div>
 
             <div>
-              <Label htmlFor="profile-name">Name</Label>
+              <Label htmlFor="profile-name">{t('settings.name')}</Label>
               <Input
                 id="profile-name"
                 value={draft.name}
                 onChange={(e) => setDraft((current) => ({ ...current, name: e.target.value }))}
-                placeholder="Your name"
+                placeholder={t('settings.namePlaceholder')}
                 autoComplete="name"
               />
             </div>
             <div>
-              <Label htmlFor="profile-phone">Phone number</Label>
+              <Label htmlFor="profile-phone">{t('settings.phone')}</Label>
               <Input
                 id="profile-phone"
                 type="tel"
                 value={draft.phone}
                 onChange={(e) => setDraft((current) => ({ ...current, phone: e.target.value }))}
-                placeholder="+92 3xx xxxxxxx"
+                placeholder={t('settings.phonePlaceholder')}
                 autoComplete="tel"
               />
             </div>
@@ -324,18 +325,18 @@ export default function SettingsView() {
                 type="submit"
                 className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-700"
               >
-                <Save size={15} /> Save
+                <Save size={15} /> {t('common.save')}
               </button>
               <button
                 type="button"
                 onClick={cancelEditing}
                 className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
-                <X size={15} /> Cancel
+                <X size={15} /> {t('common.cancel')}
               </button>
               {saved && (
                 <span className="inline-flex items-center gap-1 text-sm text-emerald-600 dark:text-emerald-400">
-                  <Check size={15} /> Saved
+                  <Check size={15} /> {t('common.saved')}
                 </span>
               )}
             </div>
@@ -345,7 +346,7 @@ export default function SettingsView() {
         {!editing && saved && (
           <div className="border-t border-slate-100 px-5 py-3 text-sm text-emerald-600 dark:border-slate-700 dark:text-emerald-400">
             <span className="inline-flex items-center gap-1">
-              <Check size={15} /> Profile saved
+              <Check size={15} /> {t('settings.profileSaved')}
             </span>
           </div>
         )}
@@ -358,16 +359,16 @@ export default function SettingsView() {
               <Bell size={18} />
             </span>
             <div>
-              <div className="text-sm font-medium text-slate-900 dark:text-slate-100">Notifications</div>
+              <div className="text-sm font-medium text-slate-900 dark:text-slate-100">{t('settings.notifications')}</div>
               <div className="text-xs text-slate-500 dark:text-slate-400">
-                {preferences.notifications ? 'On' : 'Off'}
+                {preferences.notifications ? t('settings.notificationsOn') : t('settings.notificationsOff')}
               </div>
             </div>
           </div>
           <Toggle
             checked={preferences.notifications}
             onChange={(value) => updatePreference('notifications', value)}
-            label="Toggle notifications"
+            label={t('settings.toggleNotifications')}
           />
         </div>
 
@@ -377,16 +378,16 @@ export default function SettingsView() {
               <Moon size={18} />
             </span>
             <div>
-              <div className="text-sm font-medium text-slate-900 dark:text-slate-100">Dark Mode</div>
+              <div className="text-sm font-medium text-slate-900 dark:text-slate-100">{t('settings.darkMode')}</div>
               <div className="text-xs text-slate-500 dark:text-slate-400">
-                {preferences.darkMode ? 'On' : 'Off'}
+                {preferences.darkMode ? t('settings.darkModeOn') : t('settings.darkModeOff')}
               </div>
             </div>
           </div>
           <Toggle
             checked={preferences.darkMode}
             onChange={(value) => updatePreference('darkMode', value)}
-            label="Toggle dark mode"
+            label={t('settings.toggleDarkMode')}
           />
         </div>
 
@@ -396,18 +397,22 @@ export default function SettingsView() {
               <Globe size={18} />
             </span>
             <div>
-              <div className="text-sm font-medium text-slate-900 dark:text-slate-100">Language</div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">App display language</div>
+              <div className="text-sm font-medium text-slate-900 dark:text-slate-100">{t('settings.language')}</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">{t('settings.appLanguage')}</div>
             </div>
           </div>
           <select
-            value={preferences.language}
-            onChange={(e) => updatePreference('language', e.target.value as Language)}
-            aria-label="Select language"
+            value={language}
+            onChange={(e) => {
+              const value = e.target.value as 'en' | 'ur'
+              setLanguage(value)
+              updatePreference('language', value)
+            }}
+            aria-label={t('settings.selectLanguage')}
             className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
           >
-            <option value="en">English</option>
-            <option value="ur">اردو</option>
+            <option value="en">{t('settings.langEnglish')}</option>
+            <option value="ur">{t('settings.langUrdu')}</option>
           </select>
         </div>
       </section>
@@ -419,7 +424,7 @@ export default function SettingsView() {
         className="flex w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-white px-4 py-3 text-sm font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-60 dark:border-rose-500/40 dark:bg-slate-900 dark:text-rose-400 dark:hover:bg-rose-500/10"
       >
         {loggingOut ? <Loader2 size={18} className="animate-spin" /> : <LogOut size={18} />}
-        {loggingOut ? 'Logging out…' : 'Logout'}
+        {loggingOut ? t('common.loggingOut') : t('common.logout')}
       </button>
     </div>
   )

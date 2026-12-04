@@ -17,12 +17,13 @@ import {
   formatDate,
   statusColor,
 } from '@/lib/utils'
+import { useTranslationCtx } from '@/lib/i18n'
 
 const BookingForm = dynamic(() => import('@/components/bookings/booking-form'), {
   ssr: false,
   loading: () => (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/20 text-sm text-slate-600">
-      Loading form…
+      Loading…
     </div>
   ),
 })
@@ -34,6 +35,7 @@ export default function BookingsView() {
   const params = useSearchParams()
   const { bookings, halls, customers, payments, settings, deleteBooking } = useHallData()
   const toast = useToast()
+  const { t } = useTranslationCtx()
 
   const [search, setSearch] = useState(params.get('q') ?? '')
   const [statusFilter, setStatusFilter] = useState('All')
@@ -113,14 +115,14 @@ export default function BookingsView() {
     setDeleting(true)
     try {
       await deleteBooking(deleteTarget.id)
-      toast.success('Booking deleted')
+      toast.success(t('bookings.deleted'))
       setDeleteTarget(null)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not delete the booking.')
+      toast.error(err instanceof Error ? err.message : t('bookings.deleteError'))
     } finally {
       setDeleting(false)
     }
-  }, [deleteTarget, deleteBooking, toast])
+  }, [deleteTarget, deleteBooking, toast, t])
 
   const exportCSV = useCallback(() => {
     const rows: (string | number)[][] = [
@@ -146,15 +148,15 @@ export default function BookingsView() {
     <div className="p-4 md:p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Bookings</h1>
-          <p className="text-sm text-slate-500">{filtered.length} booking{filtered.length === 1 ? '' : 's'} found</p>
+          <h1 className="text-2xl font-bold text-slate-900">{t('bookings.title')}</h1>
+          <p className="text-sm text-slate-500">{filtered.length} {t('bookings.found')}</p>
         </div>
         <div className="sm:ml-auto flex items-center gap-2">
           <Button variant="secondary" onClick={exportCSV}>
-            <Download size={15} /> Export
+            <Download size={15} /> {t('bookings.export')}
           </Button>
           <Button onClick={openNew}>
-            <Plus size={16} /> New Booking
+            <Plus size={16} /> {t('bookings.newBooking')}
           </Button>
         </div>
       </div>
@@ -166,21 +168,21 @@ export default function BookingsView() {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by customer, phone, event or hall..."
+              placeholder={t('bookings.searchPlaceholder')}
               className="pl-9"
             />
           </div>
           <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-            <option value="All">All statuses</option>
-            <option value="Confirmed">Confirmed</option>
-            <option value="Pending">Pending</option>
-            <option value="Cancelled">Cancelled</option>
-            <option value="Booked">Booked</option>
+            <option value="All">{t('common.all')}</option>
+            <option value="Confirmed">{t('status.Confirmed')}</option>
+            <option value="Pending">{t('status.Pending')}</option>
+            <option value="Cancelled">{t('status.Cancelled')}</option>
+            <option value="Booked">{t('status.Booked')}</option>
           </Select>
           <div className="flex items-center gap-2">
-            <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} aria-label="From date" />
-            <span className="text-slate-400 text-xs">to</span>
-            <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} aria-label="To date" />
+            <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} aria-label={t('bookings.from')} />
+            <span className="text-slate-400 text-xs">{t('bookings.to')}</span>
+            <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} aria-label={t('bookings.to')} />
           </div>
         </div>
       </div>
@@ -189,9 +191,9 @@ export default function BookingsView() {
         {pageRows.length === 0 ? (
           <div className="py-16 text-center">
             <CalendarDays className="mx-auto text-slate-300 mb-2" size={36} />
-            <p className="text-sm text-slate-400">No bookings match your filters.</p>
+            <p className="text-sm text-slate-400">{t('bookings.noBookings')}</p>
             <Button className="mt-3" onClick={openNew}>
-              <Plus size={16} /> Add a booking
+              <Plus size={16} /> {t('bookings.addBooking')}
             </Button>
           </div>
         ) : (
@@ -199,15 +201,15 @@ export default function BookingsView() {
             <table className="w-full text-sm min-w-[860px]">
               <thead>
                 <tr className="text-left text-slate-500 border-b border-slate-100 bg-slate-50/60">
-                  <th className="px-4 py-3 font-medium">Date</th>
-                  <th className="px-4 py-3 font-medium">Customer</th>
-                  <th className="px-4 py-3 font-medium">Event</th>
-                  <th className="px-4 py-3 font-medium">Hall</th>
-                  <th className="px-4 py-3 font-medium">Time</th>
-                  <th className="px-4 py-3 font-medium">Total</th>
-                  <th className="px-4 py-3 font-medium">Balance</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium text-right">Actions</th>
+                  <th className="px-4 py-3 font-medium">{t('payments.date')}</th>
+                  <th className="px-4 py-3 font-medium">{t('bookings.customer')}</th>
+                  <th className="px-4 py-3 font-medium">{t('bookings.eventType')}</th>
+                  <th className="px-4 py-3 font-medium">{t('bookings.event')}</th>
+                  <th className="px-4 py-3 font-medium">{t('bookings.time')}</th>
+                  <th className="px-4 py-3 font-medium">{t('bookings.total')}</th>
+                  <th className="px-4 py-3 font-medium">{t('bookings.balance')}</th>
+                  <th className="px-4 py-3 font-medium">{t('bookings.status')}</th>
+                  <th className="px-4 py-3 font-medium text-right">{t('bookings.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -220,7 +222,7 @@ export default function BookingsView() {
                     </td>
                     <td className="px-4 py-3">
                       <span className={cn('text-[11px] px-2 py-0.5 rounded-full', eventColor(b.event_type))}>
-                        {b.event_type}
+                        {t('event.' + b.event_type)}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{b.hall?.name ?? '—'}</td>
@@ -235,7 +237,7 @@ export default function BookingsView() {
                     </td>
                     <td className="px-4 py-3">
                       <span className={cn('text-[11px] px-2 py-0.5 rounded-full', statusColor(b.status))}>
-                        {b.status}
+                        {t('status.' + b.status)}
                       </span>
                     </td>
                     <td className="px-4 py-3">
@@ -243,14 +245,14 @@ export default function BookingsView() {
                         <button
                           onClick={() => openEdit(b)}
                           className="p-1.5 rounded-lg text-slate-400 hover:bg-brand-50 hover:text-brand-600"
-                          aria-label="Edit"
+                          aria-label={t('common.edit')}
                         >
                           <Pencil size={15} />
                         </button>
                         <button
                           onClick={() => setDeleteTarget(b)}
                           className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                          aria-label="Delete"
+                          aria-label={t('common.delete')}
                         >
                           <Trash2 size={15} />
                         </button>
@@ -266,7 +268,7 @@ export default function BookingsView() {
         {filtered.length > PAGE_SIZE && (
           <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 text-sm">
             <span className="text-slate-500">
-              Page {currentPage} of {totalPages}
+              {t('bookings.page')} {currentPage} {t('bookings.of')} {totalPages}
             </span>
             <div className="flex gap-2">
               <Button
@@ -274,14 +276,14 @@ export default function BookingsView() {
                 disabled={currentPage <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
               >
-                Previous
+                {t('bookings.previous')}
               </Button>
               <Button
                 variant="secondary"
                 disabled={currentPage >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               >
-                Next
+                {t('bookings.next')}
               </Button>
             </div>
           </div>
@@ -300,27 +302,25 @@ export default function BookingsView() {
       <Modal
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
-        title="Delete booking?"
+        title={t('bookings.deleteBooking')}
         maxWidth="max-w-sm"
         footer={
           <>
             <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               variant="danger"
               disabled={deleting}
               onClick={confirmDelete}
             >
-              {deleting ? 'Deleting…' : 'Delete'}
+              {deleting ? t('common.deleting') : t('common.delete')}
             </Button>
           </>
         }
       >
         <p className="text-sm text-slate-600">
-          This will permanently delete the booking for{' '}
-          <span className="font-medium text-slate-800">{deleteTarget?.customer?.full_name ?? 'this customer'}</span> and
-          its related payments. This action cannot be undone.
+          {t('bookings.deleteConfirm')} <span className="font-medium text-slate-800">{deleteTarget?.customer?.full_name ?? t('bookings.customer')}</span>.
         </p>
       </Modal>
     </div>

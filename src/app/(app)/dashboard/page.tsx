@@ -56,10 +56,10 @@ export default function DashboardPage() {
     }
 
     return [
-      { label: 'Total Bookings', value: bookings.length, trend: 12, icon: 'total' },
-      { label: 'Confirmed', value: confirmed, trend: 4, icon: 'confirmed' },
-      { label: 'Pending', value: pending, trend: 2, icon: 'pending' },
-      { label: 'Cancelled', value: cancelled, trend: -1, icon: 'cancelled' },
+      { label: 'dashboard.totalBookings', value: bookings.length, trend: 12, icon: 'total' },
+      { label: 'dashboard.confirmed', value: confirmed, trend: 4, icon: 'confirmed' },
+      { label: 'dashboard.pending', value: pending, trend: 2, icon: 'pending' },
+      { label: 'dashboard.cancelled', value: cancelled, trend: -1, icon: 'cancelled' },
     ]
   }, [bookings])
 

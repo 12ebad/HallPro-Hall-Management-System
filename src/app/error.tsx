@@ -3,8 +3,10 @@
 import { useEffect } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/field'
+import { useTranslationCtx } from '@/lib/i18n'
 
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const { t } = useTranslationCtx()
   useEffect(() => {
     console.error(error)
   }, [error])
@@ -15,14 +17,14 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
         <div className="mx-auto h-14 w-14 rounded-2xl bg-rose-600 text-white flex items-center justify-center shadow-lg shadow-rose-600/30">
           <AlertTriangle size={26} />
         </div>
-        <h1 className="mt-5 text-2xl font-bold text-slate-900">Something went wrong</h1>
+        <h1 className="mt-5 text-2xl font-bold text-slate-900">{t('error.somethingWentWrong')}</h1>
         <p className="mt-2 text-sm text-slate-500">
-          An unexpected error occurred. You can try again or reload the page.
+          {t('error.unexpected')}
         </p>
         <div className="mt-6 flex items-center justify-center gap-3">
-          <Button onClick={reset}>Try again</Button>
+          <Button onClick={reset}>{t('common.tryAgain')}</Button>
           <Button variant="secondary" onClick={() => window.location.reload()}>
-            Reload
+            {t('common.reload')}
           </Button>
         </div>
       </div>

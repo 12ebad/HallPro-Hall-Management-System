@@ -4,6 +4,7 @@ import { memo } from 'react'
 import { motion } from 'framer-motion'
 import { CalendarDays, CheckCircle2, Clock, XCircle, TrendingUp, TrendingDown } from 'lucide-react'
 import AnimatedNumber from './animated-number'
+import { useTranslationCtx } from '@/lib/i18n'
 
 export interface StatItem {
   label: string
@@ -44,11 +45,12 @@ const tones = {
 } as const
 
 function StatsCards({ stats }: { stats: StatItem[] }) {
+  const { t } = useTranslationCtx()
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
       {stats.map((s, i) => {
-        const t = tones[s.icon]
-        const Icon = t.Icon
+        const tone = tones[s.icon]
+        const Icon = tone.Icon
         const up = s.trend >= 0
         return (
           <motion.div
@@ -57,10 +59,10 @@ function StatsCards({ stats }: { stats: StatItem[] }) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: i * 0.08, ease: 'easeOut' }}
             whileHover={{ y: -4 }}
-            className={`rounded-2xl border p-4 ${t.card}`}
+            className={`rounded-2xl border p-4 ${tone.card}`}
           >
             <div className="flex items-start justify-between">
-              <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${t.iconWrap}`}>
+              <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${tone.iconWrap}`}>
                 <Icon size={18} />
               </div>
               <span
@@ -73,10 +75,10 @@ function StatsCards({ stats }: { stats: StatItem[] }) {
                 {s.trend}%
               </span>
             </div>
-            <div className={`text-2xl font-bold mt-3 ${t.value}`}>
+            <div className={`text-2xl font-bold mt-3 ${tone.value}`}>
               <AnimatedNumber value={s.value} />
             </div>
-            <div className={`text-xs mt-0.5 ${t.label}`}>{s.label}</div>
+            <div className={`text-xs mt-0.5 ${tone.label}`}>{t(s.label)}</div>
           </motion.div>
         )
       })}

@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import AppShell from '@/components/layout/app-shell'
+import { Providers } from '@/components/providers'
 import { demoData, fetchAllData, type HallProData } from '@/lib/data'
 import { createClient } from '@/lib/supabase/server'
 import { hasAuthCookie } from '@/lib/supabase/session'
@@ -31,8 +32,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <AppShell initialData={initialData} userId={userId} userEmail={userEmail}>
-      {children}
-    </AppShell>
+    <Providers initialData={initialData} userId={userId}>
+      <AppShell userEmail={userEmail}>{children}</AppShell>
+    </Providers>
   )
 }

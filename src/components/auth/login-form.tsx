@@ -4,10 +4,12 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Loader2, LogIn } from 'lucide-react'
 import { Button, Input, Label } from '@/components/ui/field'
+import { useTranslationCtx } from '@/lib/i18n'
 import { createClient } from '@/lib/supabase/client'
 
 export default function LoginForm({ redirectTo }: { redirectTo: string }) {
   const router = useRouter()
+  const { t } = useTranslationCtx()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -30,7 +32,7 @@ export default function LoginForm({ redirectTo }: { redirectTo: string }) {
   return (
     <form onSubmit={submit} className="space-y-4">
       <div>
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="email">{t('auth.email')}</Label>
         <Input
           id="email"
           type="email"
@@ -38,11 +40,11 @@ export default function LoginForm({ redirectTo }: { redirectTo: string }) {
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@example.com"
+          placeholder={t('auth.emailPlaceholder')}
         />
       </div>
       <div>
-        <Label htmlFor="password">Password</Label>
+        <Label htmlFor="password">{t('auth.password')}</Label>
         <Input
           id="password"
           type="password"
@@ -50,7 +52,7 @@ export default function LoginForm({ redirectTo }: { redirectTo: string }) {
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="••••••••"
+          placeholder={t('auth.passwordPlaceholder')}
         />
       </div>
 
@@ -58,7 +60,7 @@ export default function LoginForm({ redirectTo }: { redirectTo: string }) {
 
       <Button type="submit" disabled={loading} className="w-full">
         {loading ? <Loader2 size={16} className="animate-spin" /> : <LogIn size={16} />}
-        Sign in
+        {t('auth.signIn')}
       </Button>
     </form>
   )
