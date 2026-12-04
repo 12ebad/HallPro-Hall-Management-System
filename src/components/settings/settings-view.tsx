@@ -551,30 +551,6 @@ const [changePasswordSuccess, setChangePasswordSuccess] = useState(false)
       )}
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-        <div className="flex items-center justify-between gap-4 px-5 py-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-              <Bell size={18} />
-            </span>
-            <div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">{t('settings.appLanguage')}</div>
-            </div>
-          </div>
-          <select
-            value={language}
-            onChange={(e) => {
-              const value = e.target.value as 'en' | 'ur'
-              setLanguage(value)
-              updatePreference('language', value)
-            }}
-            aria-label={t('settings.selectLanguage')}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
-          >
-            <option value="en">{t('settings.langEnglish')}</option>
-            <option value="ur">{t('settings.langUrdu')}</option>
-          </select>
-        </div>
-
         <div className="flex items-center justify-between gap-4 border-t border-slate-100 px-5 py-4 dark:border-slate-700">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
