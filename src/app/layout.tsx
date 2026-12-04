@@ -8,8 +8,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" suppressHydrationWarning>
+      <body>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{var p=JSON.parse(localStorage.getItem('hallpro_preferences_v1')||'{}');if(p&&p.darkMode){document.documentElement.classList.add('dark')}}catch(e){}})();",
+          }}
+        />
+        {children}
+      </body>
     </html>
   )
 }

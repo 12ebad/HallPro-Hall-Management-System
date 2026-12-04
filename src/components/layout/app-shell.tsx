@@ -1,5 +1,6 @@
 'use client'
 
+import MobileNav from '@/components/layout/mobile-nav'
 import Sidebar from '@/components/layout/sidebar'
 import Topbar from '@/components/layout/topbar'
 import { ToastProvider } from '@/components/ui/toast'
@@ -13,8 +14,9 @@ function Shell({ children, userEmail }: { children: React.ReactNode; userEmail: 
       <Sidebar businessName={settings.business_name} />
       <div className="flex-1 min-w-0 flex flex-col">
         <Topbar businessName={settings.business_name} userEmail={userEmail} />
-        <main className="flex-1 min-w-0">{children}</main>
+        <main className="flex-1 min-w-0 pb-16 md:pb-0">{children}</main>
       </div>
+      <MobileNav />
     </div>
   )
 }

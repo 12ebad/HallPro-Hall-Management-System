@@ -1,140 +1,426 @@
 'use client'
+/* eslint-disable @next/next/no-img-element */
 
-import { useState } from 'react'
-import { Save, RotateCcw, Check } from 'lucide-react'
-import Modal from '@/components/ui/modal'
-import { Button, Input, Label, Select } from '@/components/ui/field'
-import { useHallData } from '@/lib/store'
+import { useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import {
+  Bell,
+  Camera,
+  Check,
+  Globe,
+  Loader2,
+  LogOut,
+  Moon,
+  Pencil,
+  Save,
+  User,
+  X,
+} from 'lucide-react'
+import { Input, Label } from '@/components/ui/field'
+import { cn } from '@/lib/utils'
+import {
+  applyDarkMode,
+  defaultPreferences,
+  defaultProfile,
+  loadPreferences,
+  loadProfile,
+  savePreferences,
+  saveProfile,
+  type AppPreferences,
+  type Language,
+  type ProfileSettings,
+} from '@/lib/preferences'
 
-const CURRENCIES = ['PKR', 'USD', 'EUR', 'GBP', 'INR', 'AED', 'SAR']
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return 'ME'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return (parts[0][0] + parts[1][0]).toUpperCase()
+}
+
+function fileToAvatar(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('Could not read the selected image.'))
+    reader.onload = () => {
+      const src = String(reader.result)
+      const img = new Image()
+      img.onload = () => {
+        try {
+          const size = 256
+          const canvas = document.createElement('canvas')
+          canvas.width = size
+          canvas.height = size
+          const ctx = canvas.getContext('2d')
+          if (!ctx) {
+            resolve(src)
+            return
+          }
+          const scale = Math.max(size / img.width, size / img.height)
+          const width = img.width * scale
+          const height = img.height * scale
+          ctx.drawImage(img, (size - width) / 2, (size - height) / 2, width, height)
+          resolve(canvas.toDataURL('image/jpeg', 0.85))
+        } catch {
+          resolve(src)
+        }
+      }
+      img.onerror = () => resolve(src)
+      img.src = src
+    }
+    reader.readAsDataURL(file)
+  })
+}
+
+function Toggle({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean
+  onChange: (value: boolean) => void
+  label: string
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2',
+        checked ? 'bg-brand-600' : 'bg-slate-300 dark:bg-slate-600'
+      )}
+    >
+      <span
+        className={cn(
+          'inline-block h-5 w-5 transform rounded-full !bg-white shadow-sm transition-transform',
+          checked ? 'translate-x-[22px]' : 'translate-x-0.5'
+        )}
+      />
+    </button>
+  )
+}
 
 export default function SettingsView() {
-  const { settings, updateSettings, resetSampleData } = useHallData()
-  const [businessName, setBusinessName] = useState(settings.business_name)
-  const [contact, setContact] = useState(settings.contact_number)
-  const [address, setAddress] = useState(settings.address)
-  const [currency, setCurrency] = useState(settings.currency)
+  const router = useRouter()
+  const [profile, setProfile] = useState<ProfileSettings>(defaultProfile)
+  const [draft, setDraft] = useState<ProfileSettings>(defaultProfile)
+  const [preferences, setPreferences] = useState<AppPreferences>(defaultPreferences)
+  const [editing, setEditing] = useState(false)
   const [saved, setSaved] = useState(false)
-  const [resetOpen, setResetOpen] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [resetting, setResetting] = useState(false)
   const [error, setError] = useState('')
+  const [uploading, setUploading] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
+  const photoInput = useRef<HTMLInputElement>(null)
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault()
+  useEffect(() => {
+    const storedProfile = loadProfile()
+    const storedPreferences = loadPreferences()
+    setProfile(storedProfile)
+    setDraft(storedProfile)
+    setPreferences(storedPreferences)
+    applyDarkMode(storedPreferences.darkMode)
+  }, [])
+
+  function updatePreference<K extends keyof AppPreferences>(key: K, value: AppPreferences[K]) {
+    setPreferences((current) => {
+      const next = { ...current, [key]: value }
+      savePreferences(next)
+      if (key === 'darkMode') applyDarkMode(next.darkMode)
+      return next
+    })
+  }
+
+  function startEditing() {
+    setDraft(profile)
     setError('')
-    setSaving(true)
+    setEditing(true)
+  }
+
+  function cancelEditing() {
+    setDraft(profile)
+    setError('')
+    setEditing(false)
+  }
+
+  function save() {
+    const next: ProfileSettings = {
+      name: draft.name.trim(),
+      phone: draft.phone.trim(),
+      photo: draft.photo,
+    }
+    saveProfile(next)
+    setProfile(next)
+    setDraft(next)
+    setEditing(false)
+    setSaved(true)
+    setTimeout(() => setSaved(false), 2000)
+  }
+
+  async function handlePhoto(file: File | undefined) {
+    if (!file) return
+    setError('')
+    setUploading(true)
     try {
-      await updateSettings({
-        business_name: businessName.trim() || 'HallPro',
-        contact_number: contact.trim(),
-        address: address.trim(),
-        currency,
-      })
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2000)
+      const dataUrl = await fileToAvatar(file)
+      setDraft((current) => ({ ...current, photo: dataUrl }))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save settings.')
+      setError(err instanceof Error ? err.message : 'Could not load the photo.')
     } finally {
-      setSaving(false)
+      setUploading(false)
     }
   }
 
-  async function reset() {
-    setError('')
-    setResetting(true)
+  function removePhoto() {
+    setDraft((current) => ({ ...current, photo: '' }))
+  }
+
+  async function logout() {
+    setLoggingOut(true)
     try {
-      await resetSampleData()
-      setResetOpen(false)
+      const { createClient } = await import('@/lib/supabase/client')
+      await createClient().auth.signOut()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not reset data.')
-      setResetOpen(false)
+      console.error('[auth] sign out failed:', err)
     } finally {
-      setResetting(false)
+      router.push('/login')
+      router.refresh()
     }
   }
+
+  const displayName = profile.name.trim() || 'Administrator'
 
   return (
-    <div className="p-4 md:p-6 space-y-5 max-w-3xl">
+    <div className="mx-auto max-w-2xl space-y-6 p-4 pb-24 md:p-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Settings</h1>
-        <p className="text-sm text-slate-500">Manage your business profile and preferences</p>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-50">Settings</h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400">Manage your profile and preferences</p>
       </div>
 
-      <form onSubmit={save} className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-        <h2 className="text-sm font-semibold text-slate-900">Business Profile</h2>
-        <div>
-          <Label>Business name</Label>
-          <Input value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="HallPro" />
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <Label>Contact number</Label>
-            <Input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="+92 3xx xxxxxxx" />
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+        <div className="flex items-center gap-4 p-5">
+          <div className="relative h-16 w-16 shrink-0">
+            {profile.photo ? (
+              <img
+                src={profile.photo}
+                alt={displayName}
+                className="h-16 w-16 rounded-full object-cover"
+              />
+            ) : (
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-lg font-semibold text-white">
+                {initials(profile.name)}
+              </div>
+            )}
           </div>
-          <div>
-            <Label>Currency</Label>
-            <Select value={currency} onChange={(e) => setCurrency(e.target.value)}>
-              {CURRENCIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </Select>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-base font-semibold text-slate-900 dark:text-slate-50">{displayName}</div>
+            <div className="truncate text-sm text-slate-500 dark:text-slate-400">
+              {profile.phone || 'Add your phone number'}
+            </div>
           </div>
-        </div>
-        <div>
-          <Label>Address</Label>
-          <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Venue address" />
-        </div>
-        <div className="flex items-center gap-3 pt-1">
-          <Button type="submit" disabled={saving}>
-            <Save size={15} /> {saving ? 'Saving…' : 'Save Settings'}
-          </Button>
-          {saved && (
-            <span className="inline-flex items-center gap-1 text-sm text-emerald-600">
-              <Check size={15} /> Saved
-            </span>
+          {!editing && (
+            <button
+              type="button"
+              onClick={startEditing}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <Pencil size={14} /> Edit
+            </button>
           )}
         </div>
-        {error && <p className="text-sm text-rose-600 bg-rose-50 rounded-lg px-3 py-2">{error}</p>}
-      </form>
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-        <h2 className="text-sm font-semibold text-slate-900">Sample Data</h2>
-        <p className="text-sm text-slate-500">
-          Reset all data back to the demo sample (halls, customers, bookings and payments). Any changes you made will be
-          lost.
-        </p>
-        <Button variant="secondary" onClick={() => setResetOpen(true)}>
-          <RotateCcw size={15} /> Load Sample Data
-        </Button>
-      </div>
+        {editing && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              save()
+            }}
+            className="space-y-4 border-t border-slate-100 p-5 dark:border-slate-700"
+          >
+            <div className="flex items-center gap-4">
+              <div className="relative h-16 w-16 shrink-0">
+                {draft.photo ? (
+                  <img src={draft.photo} alt="Profile" className="h-16 w-16 rounded-full object-cover" />
+                ) : (
+                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                    <User size={24} />
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => photoInput.current?.click()}
+                  disabled={uploading}
+                  className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-60"
+                  aria-label="Upload photo"
+                >
+                  {uploading ? <Loader2 size={13} className="animate-spin" /> : <Camera size={13} />}
+                </button>
+                <input
+                  ref={photoInput}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    void handlePhoto(e.target.files?.[0])
+                    e.target.value = ''
+                  }}
+                />
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-slate-600 dark:text-slate-300">Profile photo</p>
+                <div className="flex items-center gap-3 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => photoInput.current?.click()}
+                    className="font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400"
+                  >
+                    Upload new
+                  </button>
+                  {draft.photo && (
+                    <button
+                      type="button"
+                      onClick={removePhoto}
+                      className="font-medium text-rose-600 hover:text-rose-700 dark:text-rose-400"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
 
-      <Modal
-        open={resetOpen}
-        onClose={() => setResetOpen(false)}
-        title="Reset to sample data?"
-        maxWidth="max-w-sm"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setResetOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              disabled={resetting}
-              onClick={reset}
-            >
-              {resetting ? 'Resetting…' : 'Reset Data'}
-            </Button>
-          </>
-        }
+            <div>
+              <Label htmlFor="profile-name">Name</Label>
+              <Input
+                id="profile-name"
+                value={draft.name}
+                onChange={(e) => setDraft((current) => ({ ...current, name: e.target.value }))}
+                placeholder="Your name"
+                autoComplete="name"
+              />
+            </div>
+            <div>
+              <Label htmlFor="profile-phone">Phone number</Label>
+              <Input
+                id="profile-phone"
+                type="tel"
+                value={draft.phone}
+                onChange={(e) => setDraft((current) => ({ ...current, phone: e.target.value }))}
+                placeholder="+92 3xx xxxxxxx"
+                autoComplete="tel"
+              />
+            </div>
+
+            {error && (
+              <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-500/10 dark:text-rose-300">
+                {error}
+              </p>
+            )}
+
+            <div className="flex items-center gap-3 pt-1">
+              <button
+                type="submit"
+                className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-700"
+              >
+                <Save size={15} /> Save
+              </button>
+              <button
+                type="button"
+                onClick={cancelEditing}
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                <X size={15} /> Cancel
+              </button>
+              {saved && (
+                <span className="inline-flex items-center gap-1 text-sm text-emerald-600 dark:text-emerald-400">
+                  <Check size={15} /> Saved
+                </span>
+              )}
+            </div>
+          </form>
+        )}
+
+        {!editing && saved && (
+          <div className="border-t border-slate-100 px-5 py-3 text-sm text-emerald-600 dark:border-slate-700 dark:text-emerald-400">
+            <span className="inline-flex items-center gap-1">
+              <Check size={15} /> Profile saved
+            </span>
+          </div>
+        )}
+      </section>
+
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+        <div className="flex items-center justify-between gap-4 px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <Bell size={18} />
+            </span>
+            <div>
+              <div className="text-sm font-medium text-slate-900 dark:text-slate-100">Notifications</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                {preferences.notifications ? 'On' : 'Off'}
+              </div>
+            </div>
+          </div>
+          <Toggle
+            checked={preferences.notifications}
+            onChange={(value) => updatePreference('notifications', value)}
+            label="Toggle notifications"
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-4 border-t border-slate-100 px-5 py-4 dark:border-slate-700">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <Moon size={18} />
+            </span>
+            <div>
+              <div className="text-sm font-medium text-slate-900 dark:text-slate-100">Dark Mode</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                {preferences.darkMode ? 'On' : 'Off'}
+              </div>
+            </div>
+          </div>
+          <Toggle
+            checked={preferences.darkMode}
+            onChange={(value) => updatePreference('darkMode', value)}
+            label="Toggle dark mode"
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-4 border-t border-slate-100 px-5 py-4 dark:border-slate-700">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <Globe size={18} />
+            </span>
+            <div>
+              <div className="text-sm font-medium text-slate-900 dark:text-slate-100">Language</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">App display language</div>
+            </div>
+          </div>
+          <select
+            value={preferences.language}
+            onChange={(e) => updatePreference('language', e.target.value as Language)}
+            aria-label="Select language"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+          >
+            <option value="en">English</option>
+            <option value="ur">اردو</option>
+          </select>
+        </div>
+      </section>
+
+      <button
+        type="button"
+        onClick={logout}
+        disabled={loggingOut}
+        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-white px-4 py-3 text-sm font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-60 dark:border-rose-500/40 dark:bg-slate-900 dark:text-rose-400 dark:hover:bg-rose-500/10"
       >
-        <p className="text-sm text-slate-600">
-          This will replace all current data with the demo sample data. This action cannot be undone.
-        </p>
-      </Modal>
+        {loggingOut ? <Loader2 size={18} className="animate-spin" /> : <LogOut size={18} />}
+        {loggingOut ? 'Logging out…' : 'Logout'}
+      </button>
     </div>
   )
 }
