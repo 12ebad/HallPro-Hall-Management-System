@@ -557,45 +557,6 @@ const [changePasswordSuccess, setChangePasswordSuccess] = useState(false)
               <Bell size={18} />
             </span>
             <div>
-              <div className="text-sm font-medium text-slate-900 dark:text-slate-100">{t('settings.notifications')}</div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">
-                {preferences.notifications ? t('settings.notificationsOn') : t('settings.notificationsOff')}
-              </div>
-            </div>
-          </div>
-          <Toggle
-            checked={preferences.notifications}
-            onChange={(value) => updatePreference('notifications', value)}
-            label={t('settings.toggleNotifications')}
-          />
-        </div>
-
-        <div className="flex items-center justify-between gap-4 border-t border-slate-100 px-5 py-4 dark:border-slate-700">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-              <Moon size={18} />
-            </span>
-            <div>
-              <div className="text-sm font-medium text-slate-900 dark:text-slate-100">{t('settings.darkMode')}</div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">
-                {preferences.darkMode ? t('settings.darkModeOn') : t('settings.darkModeOff')}
-              </div>
-            </div>
-          </div>
-          <Toggle
-            checked={preferences.darkMode}
-            onChange={(value) => updatePreference('darkMode', value)}
-            label={t('settings.toggleDarkMode')}
-          />
-        </div>
-
-        <div className="flex items-center justify-between gap-4 border-t border-slate-100 px-5 py-4 dark:border-slate-700">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-              <Globe size={18} />
-            </span>
-            <div>
-              <div className="text-sm font-medium text-slate-900 dark:text-slate-100">{t('settings.language')}</div>
               <div className="text-xs text-slate-500 dark:text-slate-400">{t('settings.appLanguage')}</div>
             </div>
           </div>
