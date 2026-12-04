@@ -102,12 +102,27 @@ export default function BookingForm({
 
       if (initial) await updateBooking(initial.id, payload)
       else await addBooking(payload)
+      playBeepSound()
       onClose()
     } catch (err) {
       setError(err instanceof Error ? err.message : t('booking.form.errors.save'))
     } finally {
       setSaving(false)
     }
+  }
+
+  function playBeepSound() {
+    if (typeof window === 'undefined') return
+    const ctx = new window.AudioContext()
+    const oscillator = ctx.createOscillator()
+    const gainNode = ctx.createGain()
+    oscillator.connect(gainNode)
+    gainNode.connect(ctx.destination)
+    oscillator.frequency.value = 800
+    gainNode.gain.value = 0.1
+    oscillator.start()
+    gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1)
+    oscillator.stop(ctx.currentTime + 0.1)
   }
 
   const selectedHall = halls.find((h) => h.id === hallId)

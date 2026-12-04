@@ -9,6 +9,7 @@ export interface ProfileSettings {
 export interface AppPreferences {
   notifications: boolean
   darkMode: boolean
+  sound: boolean
   language: Language
 }
 
@@ -24,6 +25,7 @@ export const defaultProfile: ProfileSettings = {
 export const defaultPreferences: AppPreferences = {
   notifications: true,
   darkMode: false,
+  sound: true,
   language: 'en',
 }
 
@@ -65,7 +67,9 @@ export function loadPreferences(): AppPreferences {
     return {
       notifications:
         typeof parsed.notifications === 'boolean' ? parsed.notifications : defaultPreferences.notifications,
-      darkMode: typeof parsed.darkMode === 'boolean' ? parsed.darkMode : defaultPreferences.darkMode,
+      darkMode:
+        typeof parsed.darkMode === 'boolean' ? parsed.darkMode : defaultPreferences.darkMode,
+      sound: typeof parsed.sound === 'boolean' ? parsed.sound : defaultPreferences.sound,
       language: parsed.language === 'ur' ? 'ur' : 'en',
     }
   } catch {

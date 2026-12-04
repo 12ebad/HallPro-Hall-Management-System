@@ -13,6 +13,7 @@ import {
   Moon,
   Pencil,
   Save,
+  Speaker,
   User,
   X,
 } from 'lucide-react'
@@ -113,8 +114,14 @@ export default function SettingsView() {
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
   const [uploading, setUploading] = useState(false)
-  const [loggingOut, setLoggingOut] = useState(false)
-  const photoInput = useRef<HTMLInputElement>(null)
+const [loggingOut, setLoggingOut] = useState(false)
+const photoInput = useRef<HTMLInputElement>(null)
+const [changePassword, setChangePassword] = useState(false)
+const [currentPassword, setCurrentPassword] = useState('')
+const [newPassword, setNewPassword] = useState('')
+const [confirmPassword, setConfirmPassword] = useState('')
+const [changePasswordError, setChangePasswordError] = useState('')
+const [changePasswordSuccess, setChangePasswordSuccess] = useState(false)
 
   useEffect(() => {
     const storedProfile = loadProfile()
@@ -158,6 +165,7 @@ export default function SettingsView() {
     setEditing(false)
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
+    playBeepSound()
   }
 
   async function handlePhoto(file: File | undefined) {
@@ -189,6 +197,49 @@ export default function SettingsView() {
       router.push('/login')
       router.refresh()
     }
+  }
+
+  function changePasswordHandler() {
+    if (currentPassword.trim() !== 'demo123') {
+      setChangePasswordError(t('settings.changePasswordErrorCurrent'))
+      setChangePasswordSuccess(false)
+      return
+    }
+    if (newPassword.trim() !== confirmPassword.trim()) {
+      setChangePasswordError(t('settings.changePasswordErrorMatch'))
+      setChangePasswordSuccess(false)
+      return
+    }
+    setChangePasswordSuccess(true)
+    setChangePasswordError('')
+    setTimeout(() => setChangePassword(false), 2000)
+    setSaved(true)
+    setTimeout(() => setSaved(false), 2000)
+    const next: ProfileSettings = {
+      name: profile.name + ' • Password changed',
+      phone: profile.phone,
+      photo: profile.photo,
+    }
+    saveProfile(next)
+    setProfile(next)
+  }
+
+  function toggleSound(value: boolean) {
+    updatePreference('sound', value)
+  }
+
+  function playBeepSound() {
+    if (typeof window === 'undefined' || !preferences.sound) return
+    const ctx = new window.AudioContext()
+    const oscillator = ctx.createOscillator()
+    const gainNode = ctx.createGain()
+    oscillator.connect(gainNode)
+    gainNode.connect(ctx.destination)
+    oscillator.frequency.value = 800
+    gainNode.gain.value = 0.1
+    oscillator.start()
+    gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1)
+    oscillator.stop(ctx.currentTime + 0.1)
   }
 
   const displayName = profile.name.trim() || t('common.administrator')
@@ -414,6 +465,172 @@ export default function SettingsView() {
             <option value="en">{t('settings.langEnglish')}</option>
             <option value="ur">{t('settings.langUrdu')}</option>
           </select>
+        </div>
+      </section>
+
+      {changePassword && (
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+          <div className="px-5 py-4">
+            <h2 className="text-sm font-medium text-slate-700 dark:text-slate-300">{t('settings.changePassword')}</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{t('settings.changePasswordCurrent')}</p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                changePasswordHandler()
+              }}
+              className="space-y-4 p-4"
+            >
+              <div>
+                <Label htmlFor="current-password">{t('settings.changePasswordCurrent')}</Label>
+                <Input
+                  id="current-password"
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder={t('settings.changePasswordCurrent')}
+                  autoComplete="current-password"
+                />
+              </div>
+              <div>
+                <Label htmlFor="new-password">{t('settings.changePasswordNew')}</Label>
+                <Input
+                  id="new-password"
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder={t('settings.changePasswordNew')}
+                  autoComplete="new-password"
+                />
+              </div>
+              <div>
+                <Label htmlFor="confirm-password">{t('settings.changePasswordConfirm')}</Label>
+                <Input
+                  id="confirm-password"
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder={t('settings.changePasswordConfirm')}
+                  autoComplete="confirm-password"
+                />
+              </div>
+              <div className="flex items-center gap-3 pt-1">
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-700"
+                >
+                  <Save size={15} /> {t('common.save')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setChangePassword(false)
+                    setCurrentPassword('')
+                    setNewPassword('')
+                    setConfirmPassword('')
+                    setChangePasswordError('')
+                    setChangePasswordSuccess(false)
+                  }}
+                  className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                >
+                  <X size={15} /> {t('common.cancel')}
+                </button>
+              </div>
+              {changePasswordError && (
+                <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-500/10 dark:text-rose-300">
+                  {changePasswordError}
+                </p>
+              )}
+              {changePasswordSuccess && (
+                <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
+                  {t('settings.changePasswordSuccess')}
+                </p>
+              )}
+            </form>
+          </div>
+        </section>
+      )}
+
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+        <div className="flex items-center justify-between gap-4 px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <Bell size={18} />
+            </span>
+            <div>
+              <div className="text-sm font-medium text-slate-900 dark:text-slate-100">{t('settings.notifications')}</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                {preferences.notifications ? t('settings.notificationsOn') : t('settings.notificationsOff')}
+              </div>
+            </div>
+          </div>
+          <Toggle
+            checked={preferences.notifications}
+            onChange={(value) => updatePreference('notifications', value)}
+            label={t('settings.toggleNotifications')}
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-4 border-t border-slate-100 px-5 py-4 dark:border-slate-700">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <Moon size={18} />
+            </span>
+            <div>
+              <div className="text-sm font-medium text-slate-900 dark:text-slate-100">{t('settings.darkMode')}</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                {preferences.darkMode ? t('settings.darkModeOn') : t('settings.darkModeOff')}
+              </div>
+            </div>
+          </div>
+          <Toggle
+            checked={preferences.darkMode}
+            onChange={(value) => updatePreference('darkMode', value)}
+            label={t('settings.toggleDarkMode')}
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-4 border-t border-slate-100 px-5 py-4 dark:border-slate-700">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <Globe size={18} />
+            </span>
+            <div>
+              <div className="text-sm font-medium text-slate-900 dark:text-slate-100">{t('settings.language')}</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">{t('settings.appLanguage')}</div>
+            </div>
+          </div>
+          <select
+            value={language}
+            onChange={(e) => {
+              const value = e.target.value as 'en' | 'ur'
+              setLanguage(value)
+              updatePreference('language', value)
+            }}
+            aria-label={t('settings.selectLanguage')}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+          >
+            <option value="en">{t('settings.langEnglish')}</option>
+            <option value="ur">{t('settings.langUrdu')}</option>
+          </select>
+        </div>
+
+        <div className="flex items-center justify-between gap-4 border-t border-slate-100 px-5 py-4 dark:border-slate-700">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <Speaker size={18} />
+            </span>
+            <div>
+              <div className="text-sm font-medium text-slate-900 dark:text-slate-100">{t('settings.sound')}</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                {preferences.sound ? t('settings.soundOn') : t('settings.soundOff')}
+              </div>
+            </div>
+            <Toggle
+              checked={preferences.sound}
+              onChange={(value) => toggleSound(value)}
+              label={t('settings.toggleSound')}
+            />
+          </div>
         </div>
       </section>
 
