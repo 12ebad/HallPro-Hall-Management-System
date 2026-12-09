@@ -167,7 +167,7 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
         <div>
           <div className="grid grid-cols-7 mb-1">
             {WEEKDAYS.map((w) => (
-              <div key={w} className="text-[11px] font-medium text-slate-400 text-center py-1.5">
+              <div key={w} className="text-xs font-medium text-slate-400 text-center py-1.5">
                 {t('weekdays.' + w)}
               </div>
             ))}
@@ -185,15 +185,17 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
                   onClick={() => setSelected(d)}
                   className={cn(
                     'min-h-[84px] rounded-lg border p-1.5 text-left align-top transition hover:border-brand-300 hover:bg-brand-50/40',
-                    inMonth ? 'border-slate-100 bg-white' : 'border-transparent bg-slate-50/50',
+                    inMonth ? 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800' : 'border-transparent bg-slate-50/50 dark:border-transparent dark:bg-slate-900/30',
                     isToday && 'ring-2 ring-brand-500 ring-inset'
                   )}
                 >
                   <div
                     className={cn(
-                      'text-[11px] font-medium mb-1',
-                      inMonth ? 'text-slate-700' : 'text-slate-300',
-                      isToday && 'text-brand-600'
+                      'text-sm font-semibold mb-1',
+                      inMonth
+                        ? 'text-slate-900 dark:text-slate-100'
+                        : 'text-slate-400 dark:text-slate-500',
+                      isToday && 'text-brand-600 dark:text-brand-400'
                     )}
                   >
                     {d.getDate()}
@@ -231,11 +233,11 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
                   onClick={() => setSelected(d)}
                   className={cn(
                     'w-full rounded-lg px-2 py-1.5 mb-1.5 text-center',
-                    isToday ? 'bg-brand-600 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                    isToday ? 'bg-brand-600 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 dark:bg-slate-800/50 dark:text-slate-300 dark:hover:bg-slate-700/50'
                   )}
                 >
                   <div className="text-[10px] uppercase opacity-80">{t('weekdays.' + WEEKDAYS[d.getDay()])}</div>
-                  <div className="text-sm font-semibold">{d.getDate()}</div>
+                  <div className="text-base font-semibold">{d.getDate()}</div>
                 </button>
                 <div className="space-y-1">
                   {dayBookings.map((b) => (

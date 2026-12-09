@@ -15,31 +15,27 @@ export interface StatItem {
 
 const tones = {
   total: {
-    card: 'bg-brand-50 border-brand-100',
     iconWrap: 'bg-brand-600 text-white',
-    value: 'text-brand-900',
-    label: 'text-brand-700/70',
+    value: 'text-slate-900 dark:text-slate-100',
+    label: 'text-slate-500 dark:text-slate-400',
     Icon: CalendarDays,
   },
   confirmed: {
-    card: 'bg-emerald-50 border-emerald-100',
     iconWrap: 'bg-emerald-500 text-white',
-    value: 'text-emerald-900',
-    label: 'text-emerald-700/70',
+    value: 'text-slate-900 dark:text-slate-100',
+    label: 'text-slate-500 dark:text-slate-400',
     Icon: CheckCircle2,
   },
   pending: {
-    card: 'bg-amber-50 border-amber-100',
     iconWrap: 'bg-amber-500 text-white',
-    value: 'text-amber-900',
-    label: 'text-amber-700/70',
+    value: 'text-slate-900 dark:text-slate-100',
+    label: 'text-slate-500 dark:text-slate-400',
     Icon: Clock,
   },
   cancelled: {
-    card: 'bg-rose-50 border-rose-100',
     iconWrap: 'bg-rose-500 text-white',
-    value: 'text-rose-900',
-    label: 'text-rose-700/70',
+    value: 'text-slate-900 dark:text-slate-100',
+    label: 'text-slate-500 dark:text-slate-400',
     Icon: XCircle,
   },
 } as const
@@ -59,26 +55,26 @@ function StatsCards({ stats }: { stats: StatItem[] }) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: i * 0.08, ease: 'easeOut' }}
             whileHover={{ y: -4 }}
-            className={`rounded-2xl border p-4 ${tone.card}`}
+            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900"
           >
             <div className="flex items-start justify-between">
-              <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${tone.iconWrap}`}>
+              <div className={`h-11 w-11 rounded-xl flex items-center justify-center ${tone.iconWrap}`}>
                 <Icon size={18} />
               </div>
               <span
-                className={`flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full ${
-                  up ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
+                className={`flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full ${
+                  up ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400'
                 }`}
               >
-                {up ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+                {up ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
                 {up ? '+' : ''}
                 {s.trend}%
               </span>
             </div>
-            <div className={`text-2xl font-bold mt-3 ${tone.value}`}>
+            <div className={`text-3xl font-bold mt-2 ${tone.value}`}>
               <AnimatedNumber value={s.value} />
             </div>
-            <div className={`text-xs mt-0.5 ${tone.label}`}>{t(s.label)}</div>
+            <div className={`text-xs mt-1 ${tone.label}`}>{t(s.label)}</div>
           </motion.div>
         )
       })}

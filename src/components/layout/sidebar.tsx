@@ -84,8 +84,8 @@ export default function Sidebar({ businessName }: { businessName: string }) {
   }
 
   return (
-    <aside className="hidden md:flex md:w-64 flex-col bg-brand-950 text-slate-200">
-      <div className="px-5 py-5 border-b border-white/10">
+    <aside className="hidden md:flex md:w-64 flex-col border-r border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+      <div className="px-6 py-6 border-b border-slate-200 dark:border-slate-700">
         <div className="flex items-center gap-3">
           <motion.div
             initial={{ scale: 0.8, rotate: -8, opacity: 0 }}
@@ -96,10 +96,10 @@ export default function Sidebar({ businessName }: { businessName: string }) {
             <Building size={20} />
           </motion.div>
           <div>
-            <div className="text-base font-semibold leading-tight text-white truncate max-w-[150px]">
+            <div className="text-base font-semibold leading-tight text-slate-900 dark:text-slate-100 truncate max-w-[150px]">
               {businessName}
             </div>
-            <div className="text-[11px] text-brand-200/70">{t('app.tagline')}</div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400">{t('app.tagline')}</div>
           </div>
         </div>
       </div>
@@ -121,17 +121,12 @@ export default function Sidebar({ businessName }: { businessName: string }) {
               onClick={() => {
                 restoreFocusRef.current = true
               }}
-              className={`relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-brand-950 ${
-                active ? 'text-white' : 'text-brand-100/70 hover:bg-white/5 hover:text-white'
+              className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 ${
+                active
+                  ? 'bg-brand-50 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/50 dark:hover:text-slate-100'
               }`}
             >
-              {active && (
-                <motion.span
-                  layoutId="sidebar-active"
-                  className="absolute inset-0 rounded-lg bg-brand-600 shadow-md shadow-brand-600/30"
-                  transition={{ type: 'spring', stiffness: 500, damping: 40 }}
-                />
-              )}
               <Icon size={18} className="relative z-10" />
               <span className="relative z-10">{t(n.labelKey)}</span>
             </Link>
@@ -139,18 +134,18 @@ export default function Sidebar({ businessName }: { businessName: string }) {
         })}
       </nav>
 
-      <div className="px-3 py-3 border-t border-white/10">
+      <div className="px-3 py-3 border-t border-slate-200 dark:border-slate-700">
         <button
           onClick={logout}
           disabled={loggingOut}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-brand-100/70 hover:bg-white/5 hover:text-white transition disabled:opacity-60"
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/50 dark:hover:text-slate-100 disabled:opacity-60"
         >
           {loggingOut ? <Loader2 size={18} className="animate-spin" /> : <LogOut size={18} />}
           {t('nav.logout')}
         </button>
       </div>
 
-      <div className="px-5 py-4 text-[11px] text-brand-200/50">{t('sidebar.bookManageCelebrate')}</div>
+      <div className="px-6 py-4 text-[10px] text-slate-400 dark:text-slate-500">{t('sidebar.bookManageCelebrate')}</div>
     </aside>
   )
 }

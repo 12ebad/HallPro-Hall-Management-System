@@ -49,7 +49,7 @@ function displayName(email: string | null): string {
     .join(' ')
 }
 
-export default function Topbar({ businessName, userEmail }: { businessName: string; userEmail: string | null }) {
+export default function Topbar({ businessName, userEmail, photo }: { businessName: string; userEmail: string | null; photo?: string }) {
   const { t, language, setLanguage } = useTranslationCtx()
   const pathname = usePathname()
   const router = useRouter()
@@ -78,7 +78,7 @@ export default function Topbar({ businessName, userEmail }: { businessName: stri
 
   return (
     <>
-      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 dark:border-slate-700">
+      <header className="sticky top-0 z-30 bg-white/80 backdrop-blur border-b border-slate-200 dark:border-slate-700 dark:bg-slate-900/80 overflow-visible">
         <div className="h-16 px-4 md:px-6 flex items-center gap-3">
           <button
             onClick={() => setOpen(true)}
@@ -95,38 +95,47 @@ export default function Topbar({ businessName, userEmail }: { businessName: stri
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('bookings.searchPlaceholder')}
-                className="w-full pl-9 pr-3 py-2.5 text-sm bg-slate-100/80 border border-transparent rounded-xl focus:bg-white focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-100 dark:bg-slate-800 dark:text-slate-200 dark:focus:bg-slate-700"
+                className="w-full pl-9 pr-3 py-2.5 text-sm bg-slate-100/80 border border-transparent rounded-xl focus:bg-white focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-200 dark:bg-slate-800 dark:text-slate-200 dark:focus:bg-slate-700"
               />
             </div>
           </form>
 
           <div className="ml-auto flex items-center gap-2 md:gap-3">
             {!userEmail && (
-              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-900/30 dark:text-brand-300">
                 {t('common.demoData')}
               </span>
             )}
             <button
               onClick={() => setLanguage(language === 'en' ? 'ur' : 'en')}
-              className="relative p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="relative p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5"
               aria-label={t('settings.language')}
               title={t('settings.language')}
             >
-              <Globe size={19} />
+              <Globe size={16} />
+              <span className="text-[10px] font-medium">{language.toUpperCase()}</span>
             </button>
-            <div className="hidden sm:flex items-center gap-2.5 pl-2 md:pl-3 md:border-l md:border-slate-200 dark:border-slate-700">
-              <div className="h-9 w-9 rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-white flex items-center justify-center text-sm font-semibold">
-                {initials(userEmail)}
-              </div>
+            <div className="hidden sm:flex items-center gap-2.5 pl-2 md:pl-3 md:border-l md:border-slate-200 dark:border-slate-700 mr-2">
+              {photo ? (
+                <img
+                  src={photo}
+                  alt={displayName(userEmail)}
+                  className="h-9 w-9 rounded-full object-cover border border-white dark:border-transparent"
+                />
+              ) : (
+                <div className="h-9 w-9 rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-white flex items-center justify-center text-sm font-semibold shadow-sm shadow-brand-600/30">
+                  {initials(userEmail)}
+                </div>
+              )}
               <div className="leading-tight">
-                <div className="text-sm font-medium text-slate-800 dark:text-slate-100 max-w-[160px] truncate">
+                <div className="text-sm font-medium text-slate-900 dark:text-slate-100 max-w-[160px] truncate">
                   {displayName(userEmail)}
                 </div>
                 <div className="text-[11px] text-slate-400 dark:text-slate-500">
                   {userEmail ? t('common.administrator') : t('common.demoMode')}
                 </div>
               </div>
-              <ChevronDown size={16} className="text-slate-400" />
+              <ChevronDown size={16} className="text-slate-400 dark:text-slate-500" />
             </div>
           </div>
         </div>
@@ -135,20 +144,20 @@ export default function Topbar({ businessName, userEmail }: { businessName: stri
       {open && (
         <div className="fixed inset-0 z-50 md:hidden">
           <div className="absolute inset-0 bg-slate-900/40" onClick={() => setOpen(false)} />
-          <div className="relative h-full w-72 max-w-[80%] bg-brand-950 text-slate-200 flex flex-col animate-fade-in">
-            <div className="px-5 py-5 border-b border-white/10 flex items-center justify-between">
+          <div className="relative h-full w-72 max-w-[80%] bg-white text-slate-900 flex flex-col animate-fade-in dark:bg-slate-900 dark:text-slate-100">
+            <div className="px-6 py-6 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-brand-600 flex items-center justify-center text-white">
+                <div className="h-10 w-10 rounded-xl bg-brand-600 flex items-center justify-center text-white shadow-lg shadow-brand-600/30">
                   <Building size={20} />
                 </div>
                 <div>
-                  <div className="text-base font-semibold text-white truncate max-w-[130px]">
+                  <div className="text-base font-semibold leading-tight truncate max-w-[130px]">
                     {businessName}
                   </div>
-                  <div className="text-[11px] text-brand-200/70">{t('app.tagline')}</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">{t('app.tagline')}</div>
                 </div>
               </div>
-              <button onClick={() => setOpen(false)} className="p-1.5 rounded-lg hover:bg-white/10">
+              <button onClick={() => setOpen(false)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
                 <X size={18} />
               </button>
             </div>
@@ -161,8 +170,10 @@ export default function Topbar({ businessName, userEmail }: { businessName: stri
                     key={n.href}
                     href={n.href}
                     onClick={() => setOpen(false)}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition ${
-                      active ? 'bg-brand-600 text-white' : 'text-brand-100/70 hover:bg-white/5 hover:text-white'
+                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition ${
+                      active
+                        ? 'bg-brand-50 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/50 dark:hover:text-slate-100'
                     }`}
                   >
                     <Icon size={18} />
@@ -171,17 +182,17 @@ export default function Topbar({ businessName, userEmail }: { businessName: stri
                 )
               })}
             </nav>
-            <div className="px-3 py-3 border-t border-white/10">
+            <div className="px-3 py-3 border-t border-slate-200 dark:border-slate-700">
               <button
                 onClick={logout}
                 disabled={loggingOut}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-brand-100/70 hover:bg-white/5 hover:text-white transition disabled:opacity-60"
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/50 dark:hover:text-slate-100 disabled:opacity-60"
               >
                 {loggingOut ? <Loader2 size={18} className="animate-spin" /> : <LogOut size={18} />}
                 {t('nav.logout')}
               </button>
             </div>
-            <div className="px-5 py-4 text-[11px] text-brand-200/50">{t('sidebar.bookManageCelebrate')}</div>
+            <div className="px-6 py-4 text-[10px] text-slate-400 dark:text-slate-500">{t('sidebar.bookManageCelebrate')}</div>
           </div>
         </div>
       )}

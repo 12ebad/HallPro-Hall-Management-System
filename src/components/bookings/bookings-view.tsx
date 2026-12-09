@@ -155,7 +155,7 @@ export default function BookingsView() {
           <Button variant="secondary" onClick={exportCSV}>
             <Download size={15} /> {t('bookings.export')}
           </Button>
-          <Button onClick={openNew}>
+          <Button onClick={openNew} className="z-50">
             <Plus size={16} /> {t('bookings.newBooking')}
           </Button>
         </div>

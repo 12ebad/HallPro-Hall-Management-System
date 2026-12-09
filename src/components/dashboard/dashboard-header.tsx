@@ -1,12 +1,14 @@
 'use client'
 
-import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 import { Plus } from 'lucide-react'
+import { Button } from '@/components/ui/field'
 import { useTranslationCtx } from '@/lib/i18n'
 
 export default function DashboardHeader() {
   const root = useRef<HTMLDivElement>(null)
+  const router = useRouter()
   const { t } = useTranslationCtx()
 
   useEffect(() => {
@@ -44,13 +46,13 @@ export default function DashboardHeader() {
         <h1 className="text-2xl font-bold text-slate-900">{t('dashboard.title')}</h1>
         <p className="text-sm text-slate-500">{t('dashboard.subtitle')}</p>
       </div>
-      <Link
-        data-hero-item
-        href="/bookings?new=1"
-        className="sm:ml-auto inline-flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-sm shadow-brand-600/20 transition"
+      <Button
+        onClick={() => router.push('/bookings?new=1')}
+        className="sm:ml-auto"
+        variant="primary"
       >
         <Plus size={16} /> {t('dashboard.newBooking')}
-      </Link>
+      </Button>
     </div>
   )
 }
