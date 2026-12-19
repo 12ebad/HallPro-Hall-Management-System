@@ -9,12 +9,13 @@ import {
   mapCustomer,
   mapHall,
   mapPayment,
+  mapPricingRule,
   mapProfile,
   upsertById,
   type HallProData,
   type Row,
 } from './data'
-import type { AppSettings, Booking, Customer, Hall, Payment } from './types'
+import type { AppSettings, Booking, Customer, Hall, Payment, PricingRule, UserRole } from './types'
 import { uid } from './utils'
 
 export type { HallProData } from './data'
@@ -22,6 +23,7 @@ export type { HallProData } from './data'
 interface StoreValue extends HallProData {
   ready: boolean
   userId: string | null
+  role: UserRole
   isDemo: boolean
   addHall: (data: Omit<Hall, 'id'>) => Promise<Hall>
   updateHall: (id: string, data: Partial<Hall>) => Promise<void>
@@ -34,6 +36,9 @@ interface StoreValue extends HallProData {
   deleteBooking: (id: string) => Promise<void>
   addPayment: (data: Omit<Payment, 'id'>) => Promise<Payment>
   deletePayment: (id: string) => Promise<void>
+  addPricingRule: (data: Omit<PricingRule, 'id'>) => Promise<PricingRule>
+  updatePricingRule: (id: string, data: Partial<PricingRule>) => Promise<void>
+  deletePricingRule: (id: string) => Promise<void>
   updateSettings: (data: Partial<AppSettings>) => Promise<void>
   resetSampleData: () => Promise<void>
 }
@@ -51,12 +56,15 @@ export function HallDataProvider({
   children,
   initialData,
   userId,
+  role,
 }: {
   children: React.ReactNode
   initialData?: HallProData
   userId: string | null
+  role?: UserRole
 }) {
   const isDemo = userId === null
+  const currentRole: UserRole = isDemo ? 'admin' : (role ?? 'staff')
   const [data, setData] = useState<HallProData>(() => initialData ?? demoData())
   const [hydrated, setHydrated] = useState(false)
   const clientRef = useRef<SupabaseClient | null>(null)
@@ -84,6 +92,7 @@ export function HallDataProvider({
           customers: parsed.customers ?? prev.customers,
           bookings: parsed.bookings ?? prev.bookings,
           payments: parsed.payments ?? prev.payments,
+          pricing_rules: parsed.pricing_rules ?? prev.pricing_rules,
           settings: parsed.settings ?? prev.settings,
         }))
       }
@@ -150,9 +159,22 @@ export function HallDataProvider({
       setData((p) => ({ ...p, payments: upsertById(p.payments, payment) }))
     }
 
+    const onPricingRule = (payload: RealtimePostgresChangesPayload<Row>) => {
+      if (payload.eventType === 'DELETE') {
+        const id = PayloadId(payload)
+        setData((p) => ({ ...p, pricing_rules: p.pricing_rules.filter((r) => r.id !== id) }))
+        return
+      }
+      const rule = mapPricingRule(payload.new as Row)
+      setData((p) => ({ ...p, pricing_rules: upsertById(p.pricing_rules, rule) }))
+    }
+
     const onProfile = (payload: RealtimePostgresChangesPayload<Row>) => {
       if (payload.eventType === 'DELETE') return
-      setData((p) => ({ ...p, settings: mapProfile(payload.new as Row) }))
+      const row = payload.new as Row
+      // Admins can see all team profiles; only apply changes to the signed-in user's own row.
+      if (row.id !== userId) return
+      setData((p) => ({ ...p, settings: mapProfile(row) }))
     }
 
     void (async () => {
@@ -165,6 +187,7 @@ export function HallDataProvider({
           .on('postgres_changes', { event: '*', schema: 'public', table: 'customers' }, onCustomer)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, onBooking)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, onPayment)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'pricing_rules' }, onPricingRule)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, onProfile)
           .subscribe()
         cleanup = () => {
@@ -186,6 +209,7 @@ export function HallDataProvider({
       ...data,
       ready: true,
       userId,
+      role: currentRole,
       isDemo,
       addHall: async (d) => {
         if (!userId) {
@@ -224,6 +248,7 @@ export function HallDataProvider({
             halls: p.halls.filter((h) => h.id !== id),
             bookings: p.bookings.filter((b) => b.hall_id !== id),
             payments: p.payments.filter((pay) => !removedBookings.has(pay.booking_id)),
+            pricing_rules: p.pricing_rules.filter((r) => r.hall_id !== id),
           }
         })
       },
@@ -330,6 +355,41 @@ export function HallDataProvider({
         }
         setData((p) => ({ ...p, payments: p.payments.filter((pay) => pay.id !== id) }))
       },
+      addPricingRule: async (d) => {
+        if (!userId) {
+          const rule: PricingRule = { ...d, id: uid('rule') }
+          setData((p) => ({ ...p, pricing_rules: [...p.pricing_rules, rule] }))
+          return rule
+        }
+        const sb = await getClient()
+        const { data: row, error } = await sb.from('pricing_rules').insert(d).select().single()
+        if (error) throw error
+        const rule = mapPricingRule(row as Row)
+        setData((p) => ({ ...p, pricing_rules: upsertById(p.pricing_rules, rule) }))
+        return rule
+      },
+      updatePricingRule: async (id, d) => {
+        if (!userId) {
+          setData((p) => ({
+            ...p,
+            pricing_rules: p.pricing_rules.map((r) => (r.id === id ? { ...r, ...d } : r)),
+          }))
+          return
+        }
+        const sb = await getClient()
+        const { data: row, error } = await sb.from('pricing_rules').update(d).eq('id', id).select().single()
+        if (error) throw error
+        const rule = mapPricingRule(row as Row)
+        setData((p) => ({ ...p, pricing_rules: upsertById(p.pricing_rules, rule) }))
+      },
+      deletePricingRule: async (id) => {
+        if (userId) {
+          const sb = await getClient()
+          const { error } = await sb.from('pricing_rules').delete().eq('id', id)
+          if (error) throw error
+        }
+        setData((p) => ({ ...p, pricing_rules: p.pricing_rules.filter((r) => r.id !== id) }))
+      },
       updateSettings: async (d) => {
         if (!userId) {
           setData((p) => ({ ...p, settings: { ...p.settings, ...d } }))
@@ -356,7 +416,7 @@ export function HallDataProvider({
         setData(fresh)
       },
     }
-  }, [data, userId, getClient, isDemo])
+  }, [data, userId, getClient, isDemo, currentRole])
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

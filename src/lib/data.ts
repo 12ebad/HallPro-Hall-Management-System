@@ -5,8 +5,9 @@ import {
   mockCustomers,
   mockHalls,
   mockPayments,
+  mockPricingRules,
 } from './mock-data'
-import type { AppSettings, Booking, Customer, Hall, Payment } from './types'
+import type { AppSettings, Booking, Customer, Hall, Payment, PricingRule } from './types'
 
 export type Row = Record<string, unknown>
 
@@ -15,6 +16,7 @@ export interface HallProData {
   customers: Customer[]
   bookings: Booking[]
   payments: Payment[]
+  pricing_rules: PricingRule[]
   settings: AppSettings
 }
 
@@ -87,6 +89,18 @@ export function mapPayment(r: Row): Payment {
   }
 }
 
+export function mapPricingRule(r: Row): PricingRule {
+  return {
+    id: str(r.id),
+    hall_id: str(r.hall_id),
+    day_type: r.day_type as PricingRule['day_type'],
+    date_range_start: optionalStr(r.date_range_start),
+    date_range_end: optionalStr(r.date_range_end),
+    price: num(r.price),
+    is_active: r.is_active !== false,
+  }
+}
+
 export function mapProfile(r: Row): AppSettings {
   return {
     business_name: str(r.business_name) || defaultSettings.business_name,
@@ -102,6 +116,7 @@ export function demoData(): HallProData {
     customers: mockCustomers.map((c) => ({ ...c })),
     bookings: mockBookings.map((b) => ({ ...b })),
     payments: mockPayments.map((p) => ({ ...p })),
+    pricing_rules: mockPricingRules.map((r) => ({ ...r })),
     settings: { ...defaultSettings },
   }
 }
@@ -111,7 +126,7 @@ export function upsertById<T extends { id: string }>(list: T[], row: T): T[] {
 }
 
 export async function fetchAllData(supabase: SupabaseClient, userId: string): Promise<HallProData> {
-  const [halls, customers, bookings, payments, profile] = await Promise.all([
+  const [halls, customers, bookings, payments, pricingRules, profile] = await Promise.all([
     supabase
       .from('halls')
       .select('id, name, capacity, location, price_per_day, description, is_active')
@@ -131,6 +146,10 @@ export async function fetchAllData(supabase: SupabaseClient, userId: string): Pr
       .select('id, booking_id, amount, payment_date, method, notes')
       .order('payment_date', { ascending: true }),
     supabase
+      .from('pricing_rules')
+      .select('id, hall_id, day_type, date_range_start, date_range_end, price, is_active')
+      .order('created_at', { ascending: true }),
+    supabase
       .from('profiles')
       .select('id, business_name, contact_number, address, currency')
       .eq('id', userId)
@@ -142,6 +161,7 @@ export async function fetchAllData(supabase: SupabaseClient, userId: string): Pr
     customers: (customers.data ?? []).map((r) => mapCustomer(r as Row)),
     bookings: (bookings.data ?? []).map((r) => mapBooking(r as Row)),
     payments: (payments.data ?? []).map((r) => mapPayment(r as Row)),
+    pricing_rules: (pricingRules.data ?? []).map((r) => mapPricingRule(r as Row)),
     settings: profile.data ? mapProfile(profile.data as Row) : defaultSettings,
   }
 }

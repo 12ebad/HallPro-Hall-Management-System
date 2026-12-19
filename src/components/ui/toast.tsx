@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
+import { useTranslationCtx } from '@/lib/i18n'
 
 type ToastKind = 'success' | 'error' | 'info'
 
@@ -37,6 +38,7 @@ const tones: Record<ToastKind, { wrap: string; icon: React.ReactNode }> = {
 }
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslationCtx()
   const [toasts, setToasts] = useState<Toast[]>([])
   const idRef = useRef(0)
 
@@ -87,7 +89,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => remove(toast.id)}
                 className="shrink-0 rounded-md p-0.5 opacity-60 transition hover:opacity-100"
-                aria-label="Dismiss"
+                aria-label={t('common.close')}
               >
                 <X size={14} />
               </button>

@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, MapPin, Phone, Clock, ArrowRight } from 'luc
 import Modal from '@/components/ui/modal'
 import { useHallData } from '@/lib/store'
 import type { BookingWithRelations } from '@/lib/types'
-import { cn, eventColor, formatCurrency, formatDateLong, statusColor } from '@/lib/utils'
+import { cn, eventColor, formatCurrency, formatDate, formatDateLong, statusColor } from '@/lib/utils'
 import { useTranslationCtx } from '@/lib/i18n'
 
 type View = 'Month' | 'Week' | 'Day'
@@ -27,6 +27,26 @@ function startOfWeek(d: Date) {
   const s = new Date(d.getFullYear(), d.getMonth(), d.getDate())
   s.setDate(s.getDate() - s.getDay())
   return s
+}
+
+type DemandLevel = 'low' | 'medium' | 'high'
+
+function demandLevel(count: number): DemandLevel {
+  if (count >= 3) return 'high'
+  if (count >= 1) return 'medium'
+  return 'low'
+}
+
+const demandCellClass: Record<DemandLevel, string> = {
+  low: 'border-emerald-100 bg-emerald-50/50 hover:bg-emerald-50 dark:border-emerald-900/50 dark:bg-emerald-950/20',
+  medium: 'border-amber-200 bg-amber-100/70 hover:bg-amber-100 dark:border-amber-800/60 dark:bg-amber-950/30',
+  high: 'border-rose-300 bg-rose-100/80 hover:bg-rose-100 dark:border-rose-800/70 dark:bg-rose-950/40',
+}
+
+const demandDotClass: Record<DemandLevel, string> = {
+  low: 'bg-emerald-300',
+  medium: 'bg-amber-400',
+  high: 'bg-rose-500',
 }
 
 export default function BookingCalendar({ bookings }: { bookings: BookingWithRelations[] }) {
@@ -53,8 +73,13 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
   function shift(dir: number) {
     setCursor((c) => {
       const d = new Date(c)
-      if (view === 'Month') d.setMonth(d.getMonth() + dir)
-      else if (view === 'Week') d.setDate(d.getDate() + dir * 7)
+      if (view === 'Month') {
+        const day = d.getDate()
+        d.setDate(1)
+        d.setMonth(d.getMonth() + dir)
+        const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
+        d.setDate(Math.min(day, lastDay))
+      } else if (view === 'Week') d.setDate(d.getDate() + dir * 7)
       else d.setDate(d.getDate() + dir)
       return d
     })
@@ -163,6 +188,24 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
         </div>
       </div>
 
+      {(view === 'Month' || view === 'Week') && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-3 text-[11px] text-slate-500">
+          <span className="font-medium">{t('calendar.demandLoad')}:</span>
+          {(['low', 'medium', 'high'] as DemandLevel[]).map((level) => (
+            <span key={level} className="inline-flex items-center gap-1.5">
+              <span className={cn('h-2.5 w-2.5 rounded-full', demandDotClass[level])} />
+              {t(
+                level === 'low'
+                  ? 'calendar.demandLow'
+                  : level === 'medium'
+                    ? 'calendar.demandMedium'
+                    : 'calendar.demandHigh'
+              )}
+            </span>
+          ))}
+        </div>
+      )}
+
       {view === 'Month' && (
         <div>
           <div className="grid grid-cols-7 mb-1">
@@ -178,17 +221,27 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
               const inMonth = d.getMonth() === cursor.getMonth()
               const dayBookings = byDate.get(key) ?? []
               const isToday = key === todayKey
+              const demand = demandLevel(dayBookings.length)
+              const bookingCountLabel = `${dayBookings.length} ${t('calendar.bookingsOnDate')}`
               return (
                 <button
                   type="button"
                   key={key}
                   onClick={() => setSelected(d)}
+                  title={`${formatDate(d)} — ${bookingCountLabel}`}
                   className={cn(
-                    'min-h-[84px] rounded-lg border p-1.5 text-left align-top transition hover:border-brand-300 hover:bg-brand-50/40',
-                    inMonth ? 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800' : 'border-transparent bg-slate-50/50 dark:border-transparent dark:bg-slate-900/30',
+                    'group relative min-h-[84px] rounded-lg border p-1.5 text-left align-top transition hover:z-20 hover:shadow-sm',
+                    inMonth
+                      ? demandCellClass[demand]
+                      : 'border-transparent bg-slate-50/50 opacity-55 dark:border-transparent dark:bg-slate-900/30',
                     isToday && 'ring-2 ring-brand-500 ring-inset'
                   )}
                 >
+                  {inMonth && (
+                    <span className="pointer-events-none absolute left-1/2 top-1 z-20 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-[10px] font-medium text-white shadow-lg group-hover:block">
+                      {bookingCountLabel}
+                    </span>
+                  )}
                   <div
                     className={cn(
                       'text-sm font-semibold mb-1',
@@ -226,16 +279,24 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
             const key = toKey(d)
             const dayBookings = byDate.get(key) ?? []
             const isToday = key === todayKey
+            const demand = demandLevel(dayBookings.length)
+            const bookingCountLabel = `${dayBookings.length} ${t('calendar.bookingsOnDate')}`
             return (
               <div key={key} className="min-h-[220px]">
                 <button
                   type="button"
                   onClick={() => setSelected(d)}
+                  title={`${formatDate(d)} — ${bookingCountLabel}`}
                   className={cn(
-                    'w-full rounded-lg px-2 py-1.5 mb-1.5 text-center',
-                    isToday ? 'bg-brand-600 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 dark:bg-slate-800/50 dark:text-slate-300 dark:hover:bg-slate-700/50'
+                    'group relative w-full rounded-lg border px-2 py-1.5 mb-1.5 text-center transition hover:z-20',
+                    isToday
+                      ? 'border-brand-600 bg-brand-600 text-white'
+                      : cn('text-slate-700 dark:text-slate-200', demandCellClass[demand])
                   )}
                 >
+                  <span className="pointer-events-none absolute left-1/2 top-full z-20 mt-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-[10px] font-medium text-white shadow-lg group-hover:block">
+                    {bookingCountLabel}
+                  </span>
                   <div className="text-[10px] uppercase opacity-80">{t('weekdays.' + WEEKDAYS[d.getDay()])}</div>
                   <div className="text-base font-semibold">{d.getDate()}</div>
                 </button>
@@ -260,7 +321,12 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
 
       {view === 'Day' && (
         <div>
-          <div className="text-sm text-slate-500 mb-3">{formatDateLong(cursor)}</div>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="text-sm text-slate-500">{formatDateLong(cursor)}</div>
+            <span className="text-[11px] text-slate-500">
+              {(byDate.get(toKey(cursor)) ?? []).length} {t('calendar.bookingsOnDate')}
+            </span>
+          </div>
           {(byDate.get(toKey(cursor)) ?? []).length === 0 ? (
             <div className="text-sm text-slate-400 py-10 text-center">{t('calendar.noBookingsDay')}</div>
           ) : (
@@ -288,7 +354,7 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
         open={!!selected}
         onClose={() => setSelected(null)}
         title={selected ? formatDateLong(selected) : ''}
-        subtitle={`${selectedBookings.length} {t('bookings.found')}`}
+        subtitle={`${selectedBookings.length} ${t('bookings.found')}`}
         maxWidth="max-w-md"
         footer={
           <Link

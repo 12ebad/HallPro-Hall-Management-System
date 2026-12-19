@@ -5,6 +5,8 @@ import Modal from '@/components/ui/modal'
 import { Button, Input, Label, Textarea } from '@/components/ui/field'
 import { useHallData } from '@/lib/store'
 import type { Customer } from '@/lib/types'
+import { playBeepSound } from '@/lib/utils'
+import { loadPreferences } from '@/lib/preferences'
 import { useTranslationCtx } from '@/lib/i18n'
 
 export default function CustomerForm({
@@ -41,6 +43,7 @@ export default function CustomerForm({
     try {
       if (initial) await updateCustomer(initial.id, payload)
       else await addCustomer(payload)
+      playBeepSound(loadPreferences().sound)
       onClose()
     } catch (err) {
       setError(err instanceof Error ? err.message : t('customer.form.errors.save'))

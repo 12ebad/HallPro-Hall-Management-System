@@ -10,9 +10,11 @@ import { useHallData } from '@/lib/store'
 import type { Customer } from '@/lib/types'
 import { formatCurrency } from '@/lib/utils'
 import { useTranslationCtx } from '@/lib/i18n'
+import { canManageCustomers } from '@/lib/permissions'
 
 export default function CustomersView() {
-  const { customers, bookings, settings, deleteCustomer } = useHallData()
+  const { customers, bookings, settings, deleteCustomer, role } = useHallData()
+  const canManage = canManageCustomers(role)
   const toast = useToast()
   const { t } = useTranslationCtx()
   const [search, setSearch] = useState('')
@@ -37,10 +39,12 @@ export default function CustomersView() {
   }, [customers, bookings, search])
 
   function openNew() {
+    if (!canManage) return
     setEditing(null)
     setFormOpen(true)
   }
   function openEdit(c: Customer) {
+    if (!canManage) return
     setEditing(c)
     setFormOpen(true)
   }
@@ -66,9 +70,11 @@ export default function CustomersView() {
           <h1 className="text-2xl font-bold text-slate-900">{t('customers.title')}</h1>
           <p className="text-sm text-slate-500">{customers.length} {t('customers.customer')}</p>
         </div>
-        <Button className="sm:ml-auto" onClick={openNew}>
-          <Plus size={16} /> {t('customers.newCustomer')}
-        </Button>
+        {canManage && (
+          <Button className="sm:ml-auto" onClick={openNew}>
+            <Plus size={16} /> {t('customers.newCustomer')}
+          </Button>
+        )}
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 p-4">
@@ -88,9 +94,11 @@ export default function CustomersView() {
           <div className="py-16 text-center">
             <Users className="mx-auto text-slate-300 mb-2" size={36} />
             <p className="text-sm text-slate-400">{t('customers.noCustomers')}</p>
-            <Button className="mt-3" onClick={openNew}>
-              <Plus size={16} /> {t('customers.addCustomer')}
-            </Button>
+            {canManage && (
+              <Button className="mt-3" onClick={openNew}>
+                <Plus size={16} /> {t('customers.addCustomer')}
+              </Button>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -102,7 +110,7 @@ export default function CustomersView() {
                   <th className="px-4 py-3 font-medium">{t('customers.address')}</th>
                   <th className="px-4 py-3 font-medium">{t('customers.bookings')}</th>
                   <th className="px-4 py-3 font-medium">{t('customers.totalValue')}</th>
-                  <th className="px-4 py-3 font-medium text-right">{t('bookings.actions')}</th>
+                  {canManage && <th className="px-4 py-3 font-medium text-right">{t('bookings.actions')}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -144,24 +152,26 @@ export default function CustomersView() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-slate-700 whitespace-nowrap">{formatCurrency(c.value, settings.currency)}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center justify-end gap-1">
-                        <button
-                          onClick={() => openEdit(c)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:bg-brand-50 hover:text-brand-600"
-                          aria-label={t('common.edit')}
-                        >
-                          <Pencil size={15} />
-                        </button>
-                        <button
-                          onClick={() => setDeleteTarget(c)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                          aria-label={t('common.delete')}
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </td>
+                    {canManage && (
+                      <td className="px-4 py-3">
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            onClick={() => openEdit(c)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:bg-brand-50 hover:text-brand-600"
+                            aria-label={t('common.edit')}
+                          >
+                            <Pencil size={15} />
+                          </button>
+                          <button
+                            onClick={() => setDeleteTarget(c)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                            aria-label={t('common.delete')}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -170,10 +180,11 @@ export default function CustomersView() {
         )}
       </div>
 
-      {formOpen && (
+      {canManage && formOpen && (
         <CustomerForm key={editing?.id ?? 'new'} open={formOpen} initial={editing} onClose={() => setFormOpen(false)} />
       )}
 
+      {canManage && (
       <Modal
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
@@ -198,6 +209,7 @@ export default function CustomersView() {
           {t('customers.deleteConfirm')} <span className="font-medium text-slate-800">{deleteTarget?.full_name}</span>.
         </p>
       </Modal>
+      )}
     </div>
   )
 }

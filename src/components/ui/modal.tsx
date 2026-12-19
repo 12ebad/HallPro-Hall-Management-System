@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { useEffect } from 'react'
+import { useTranslationCtx } from '@/lib/i18n'
 
 export default function Modal({
   open,
@@ -21,6 +22,8 @@ export default function Modal({
   footer?: React.ReactNode
   maxWidth?: string
 }) {
+  const { t } = useTranslationCtx()
+
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
@@ -63,9 +66,10 @@ export default function Modal({
                 {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
               </div>
               <button
+                type="button"
                 onClick={onClose}
                 className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                aria-label="Close"
+                aria-label={t('common.close')}
               >
                 <X size={18} />
               </button>

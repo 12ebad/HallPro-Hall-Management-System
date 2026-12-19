@@ -5,7 +5,9 @@ import Modal from '@/components/ui/modal'
 import { Button, Input, Label, Select, Textarea } from '@/components/ui/field'
 import { useHallData } from '@/lib/store'
 import { BOOKING_STATUSES, EVENT_TYPES, type Booking, type BookingStatus, type EventType } from '@/lib/types'
-import { formatCurrency, todayISO } from '@/lib/utils'
+import { formatCurrency, playBeepSound, todayISO } from '@/lib/utils'
+import { loadPreferences } from '@/lib/preferences'
+import { calculatePrice } from '@/lib/pricing'
 import { useTranslationCtx } from '@/lib/i18n'
 
 export default function BookingForm({
@@ -17,7 +19,7 @@ export default function BookingForm({
   initial: Booking | null
   onClose: () => void
 }) {
-  const { customers, halls, bookings, settings, addBooking, updateBooking, addCustomer } = useHallData()
+  const { customers, halls, bookings, pricing_rules, settings, addBooking, updateBooking, addCustomer } = useHallData()
   const { t } = useTranslationCtx()
 
   const hallOptions = useMemo(() => {
@@ -29,27 +31,46 @@ export default function BookingForm({
     return active
   }, [halls, initial])
 
+  const defaultEventDate = initial?.event_date ?? todayISO()
+  const defaultHallId = initial?.hall_id ?? hallOptions[0]?.id ?? ''
+  const defaultHall = halls.find((h) => h.id === defaultHallId) ?? null
+  const initialAutoTotal = !initial && defaultHall ? calculatePrice(defaultHall, defaultEventDate, pricing_rules).total : null
+
   const [customerId, setCustomerId] = useState(initial?.customer_id ?? customers[0]?.id ?? '__new__')
   const [newName, setNewName] = useState('')
   const [newPhone, setNewPhone] = useState('')
-  const [hallId, setHallId] = useState(initial?.hall_id ?? hallOptions[0]?.id ?? '')
+  const [hallId, setHallId] = useState(defaultHallId)
   const [eventType, setEventType] = useState<EventType>(initial?.event_type ?? 'Wedding')
-  const [eventDate, setEventDate] = useState(initial?.event_date ?? todayISO())
+  const [eventDate, setEventDate] = useState(defaultEventDate)
   const [startTime, setStartTime] = useState(initial?.start_time ?? '18:00')
   const [endTime, setEndTime] = useState(initial?.end_time ?? '23:00')
   const [status, setStatus] = useState<BookingStatus>(initial?.status ?? 'Pending')
-  const [total, setTotal] = useState(String(initial?.total_amount ?? ''))
+  const [total, setTotal] = useState(String(initial?.total_amount ?? initialAutoTotal ?? ''))
   const [advance, setAdvance] = useState(String(initial?.advance_amount ?? '0'))
   const [notes, setNotes] = useState(initial?.notes ?? '')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
+  const selectedHall = halls.find((h) => h.id === hallId) ?? null
+  const pricing = useMemo(() => {
+    if (initial || !selectedHall || !eventDate) return null
+    return calculatePrice(selectedHall, eventDate, pricing_rules)
+  }, [initial, selectedHall, eventDate, pricing_rules])
+
+  function recalcTotal(nextHallId: string, nextDate: string) {
+    if (initial || !nextDate) return
+    const hall = halls.find((h) => h.id === nextHallId)
+    if (hall) setTotal(String(calculatePrice(hall, nextDate, pricing_rules).total))
+  }
+
   function onHallChange(id: string) {
     setHallId(id)
-    if (!initial) {
-      const hall = halls.find((h) => h.id === id)
-      if (hall) setTotal(String(hall.price_per_day))
-    }
+    recalcTotal(id, eventDate)
+  }
+
+  function onDateChange(value: string) {
+    setEventDate(value)
+    recalcTotal(hallId, value)
   }
 
   async function submit(e: React.FormEvent) {
@@ -60,7 +81,11 @@ export default function BookingForm({
     if (!startTime || !endTime) return setError(t('booking.form.errors.setTimes'))
     if (endTime <= startTime) return setError(t('booking.form.errors.endAfterStart'))
     if (customerId === '__new__' && !newName.trim()) return setError(t('booking.form.errors.customerName'))
-    if (Number(advance) > Number(total)) return setError(t('booking.form.errors.advanceTotal'))
+    const totalAmount = Number(total)
+    const advanceAmount = Number(advance)
+    if (!Number.isFinite(totalAmount) || totalAmount < 0) return setError(t('booking.form.errors.validTotal'))
+    if (!Number.isFinite(advanceAmount) || advanceAmount < 0) return setError(t('booking.form.errors.validAdvance'))
+    if (advanceAmount > totalAmount) return setError(t('booking.form.errors.advanceTotal'))
 
     const conflict = bookings.find(
       (b) =>
@@ -95,14 +120,14 @@ export default function BookingForm({
         start_time: startTime,
         end_time: endTime,
         status,
-        total_amount: Number(total) || 0,
-        advance_amount: Number(advance) || 0,
+        total_amount: totalAmount,
+        advance_amount: advanceAmount,
         notes: notes.trim() || null,
       }
 
       if (initial) await updateBooking(initial.id, payload)
       else await addBooking(payload)
-      playBeepSound()
+      playBeepSound(loadPreferences().sound)
       onClose()
     } catch (err) {
       setError(err instanceof Error ? err.message : t('booking.form.errors.save'))
@@ -110,22 +135,6 @@ export default function BookingForm({
       setSaving(false)
     }
   }
-
-  function playBeepSound() {
-    if (typeof window === 'undefined') return
-    const ctx = new window.AudioContext()
-    const oscillator = ctx.createOscillator()
-    const gainNode = ctx.createGain()
-    oscillator.connect(gainNode)
-    gainNode.connect(ctx.destination)
-    oscillator.frequency.value = 800
-    gainNode.gain.value = 0.1
-    oscillator.start()
-    gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1)
-    oscillator.stop(ctx.currentTime + 0.1)
-  }
-
-  const selectedHall = halls.find((h) => h.id === hallId)
 
   return (
     <Modal
@@ -210,7 +219,7 @@ export default function BookingForm({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <Label>{t('booking.form.eventDate')}</Label>
-              <Input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} />
+              <Input type="date" value={eventDate} onChange={(e) => onDateChange(e.target.value)} />
             </div>
             <div>
               <Label>{t('booking.form.startTime')}</Label>
@@ -247,6 +256,40 @@ export default function BookingForm({
               />
             </div>
         </div>
+
+        {pricing && (
+          <div className="rounded-xl border border-brand-100 bg-brand-50/60 p-3">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-xs font-semibold text-brand-800">{t('booking.form.priceBreakdown')}</span>
+              {pricing.applied !== 'base' && (
+                <span className="text-[10px] font-medium text-brand-600">
+                  {pricing.applied === 'peak' ? t('booking.form.peakApplied') : t('booking.form.weekendApplied')}
+                </span>
+              )}
+            </div>
+            <div className="space-y-1 text-xs">
+              <div className="flex justify-between text-slate-600">
+                <span>{t('booking.form.basePrice')}</span>
+                <span>{formatCurrency(pricing.basePrice, settings.currency)}</span>
+              </div>
+              {pricing.applied !== 'base' && (
+                <div className="flex justify-between text-slate-600">
+                  <span>
+                    {pricing.applied === 'weekend' ? t('booking.form.weekendExtra') : t('booking.form.peakExtra')}
+                  </span>
+                  <span className="font-medium text-amber-700">
+                    {pricing.extra >= 0 ? '+' : '−'} {formatCurrency(Math.abs(pricing.extra), settings.currency)}
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-between border-t border-brand-100 pt-1.5 mt-1.5 font-semibold text-brand-800">
+                <span>{t('booking.form.autoTotal')}</span>
+                <span>{formatCurrency(pricing.total, settings.currency)}</span>
+              </div>
+            </div>
+            <p className="text-[10px] text-slate-400 mt-2">{t('booking.form.priceAutoHint')}</p>
+          </div>
+        )}
 
         <div>
           <Label>{t('booking.form.notes')}</Label>

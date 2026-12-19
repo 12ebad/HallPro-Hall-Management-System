@@ -10,16 +10,21 @@ export function formatCurrency(amount: number, currency = 'PKR') {
   }
 }
 
+function parseDate(d: string | Date): Date {
+  if (typeof d !== 'string') return d
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(d + 'T00:00:00') : new Date(d)
+}
+
 export function formatDate(d: string | Date | null | undefined) {
   if (!d) return '-'
-  const date = typeof d === 'string' ? new Date(d) : d
+  const date = parseDate(d)
   if (isNaN(date.getTime())) return String(d)
   return date.toLocaleDateString('en-PK', { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 export function formatDateLong(d: string | Date | null | undefined) {
   if (!d) return '-'
-  const date = typeof d === 'string' ? new Date(d + 'T00:00:00') : d
+  const date = parseDate(d)
   if (isNaN(date.getTime())) return String(d)
   return date.toLocaleDateString('en-PK', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
 }
@@ -81,12 +86,40 @@ export function downloadCSV(filename: string, rows: (string | number)[][]) {
     if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`
     return s
   }
-  const csv = rows.map((r) => r.map(escape).join(',')).join('\n')
+  const csv = '\uFEFF' + rows.map((r) => r.map(escape).join(',')).join('\n')
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
   a.download = filename
+  document.body.appendChild(a)
   a.click()
-  URL.revokeObjectURL(url)
+  a.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 0)
+}
+
+export function playBeepSound(enabled: boolean) {
+  if (!enabled || typeof window === 'undefined') return
+  const AudioCtor =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  if (!AudioCtor) return
+
+  try {
+    const ctx = new AudioCtor()
+    const oscillator = ctx.createOscillator()
+    const gainNode = ctx.createGain()
+    oscillator.connect(gainNode)
+    gainNode.connect(ctx.destination)
+    oscillator.frequency.value = 800
+    gainNode.gain.value = 0.1
+    oscillator.onended = () => {
+      void ctx.close().catch(() => {})
+    }
+    oscillator.start()
+    gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1)
+    oscillator.stop(ctx.currentTime + 0.1)
+  } catch {
+    // Sound is optional — never let audio failures break an action.
+  }
 }

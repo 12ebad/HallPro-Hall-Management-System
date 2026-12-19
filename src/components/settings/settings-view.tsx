@@ -8,6 +8,7 @@ import {
   Camera,
   Check,
   Globe,
+  KeyRound,
   Loader2,
   LogOut,
   Moon,
@@ -18,14 +19,16 @@ import {
   X,
 } from 'lucide-react'
 import { Input, Label } from '@/components/ui/field'
+import SettingsTabs from '@/components/settings/settings-tabs'
 import { useTranslationCtx } from '@/lib/i18n'
-import { cn } from '@/lib/utils'
+import { cn, playBeepSound } from '@/lib/utils'
 import {
   applyDarkMode,
   defaultPreferences,
   defaultProfile,
   loadPreferences,
   loadProfile,
+  PROFILE_UPDATED_EVENT,
   savePreferences,
   saveProfile,
   type AppPreferences,
@@ -42,7 +45,7 @@ function initials(name: string): string {
 function fileToAvatar(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
-    reader.onerror = () => reject(new Error('Could not read the selected image.'))
+    reader.onerror = () => reject(new Error('IMAGE_READ_FAILED'))
     reader.onload = () => {
       const src = String(reader.result)
       const img = new Image()
@@ -114,14 +117,15 @@ export default function SettingsView() {
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
   const [uploading, setUploading] = useState(false)
-const [loggingOut, setLoggingOut] = useState(false)
-const photoInput = useRef<HTMLInputElement>(null)
-const [changePassword, setChangePassword] = useState(false)
-const [currentPassword, setCurrentPassword] = useState('')
-const [newPassword, setNewPassword] = useState('')
-const [confirmPassword, setConfirmPassword] = useState('')
-const [changePasswordError, setChangePasswordError] = useState('')
-const [changePasswordSuccess, setChangePasswordSuccess] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
+  const photoInput = useRef<HTMLInputElement>(null)
+  const [changePassword, setChangePassword] = useState(false)
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [changePasswordError, setChangePasswordError] = useState('')
+  const [changePasswordSuccess, setChangePasswordSuccess] = useState(false)
+  const [changingPassword, setChangingPassword] = useState(false)
 
   useEffect(() => {
     const storedProfile = loadProfile()
@@ -133,8 +137,8 @@ const [changePasswordSuccess, setChangePasswordSuccess] = useState(false)
   }, [])
 
   function updatePreference<K extends keyof AppPreferences>(key: K, value: AppPreferences[K]) {
-    setPreferences((current) => {
-      const next = { ...current, [key]: value }
+    setPreferences(() => {
+      const next = { ...loadPreferences(), [key]: value }
       savePreferences(next)
       if (key === 'darkMode') applyDarkMode(next.darkMode)
       return next
@@ -165,7 +169,10 @@ const [changePasswordSuccess, setChangePasswordSuccess] = useState(false)
     setEditing(false)
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
-    playBeepSound()
+    playBeepSound(preferences.sound)
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT))
+    }
   }
 
   async function handlePhoto(file: File | undefined) {
@@ -176,7 +183,11 @@ const [changePasswordSuccess, setChangePasswordSuccess] = useState(false)
       const dataUrl = await fileToAvatar(file)
       setDraft((current) => ({ ...current, photo: dataUrl }))
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('settings.photoLoadError'))
+      setError(
+        err instanceof Error && err.message === 'IMAGE_READ_FAILED'
+          ? t('settings.imageReadError')
+          : t('settings.photoLoadError')
+      )
     } finally {
       setUploading(false)
     }
@@ -199,59 +210,91 @@ const [changePasswordSuccess, setChangePasswordSuccess] = useState(false)
     }
   }
 
-  function changePasswordHandler() {
-    if (currentPassword.trim() !== 'demo123') {
-      setChangePasswordError(t('settings.changePasswordErrorCurrent'))
-      setChangePasswordSuccess(false)
-      return
-    }
-    if (newPassword.trim() !== confirmPassword.trim()) {
-      setChangePasswordError(t('settings.changePasswordErrorMatch'))
-      setChangePasswordSuccess(false)
-      return
-    }
-    setChangePasswordSuccess(true)
+  async function changePasswordHandler() {
     setChangePasswordError('')
-    setTimeout(() => setChangePassword(false), 2000)
-    setSaved(true)
-    setTimeout(() => setSaved(false), 2000)
-    const next: ProfileSettings = {
-      name: profile.name + ' • Password changed',
-      phone: profile.phone,
-      photo: profile.photo,
+    setChangePasswordSuccess(false)
+
+    if (!currentPassword) {
+      setChangePasswordError(t('settings.changePasswordErrorCurrent'))
+      return
     }
-    saveProfile(next)
-    setProfile(next)
+    if (newPassword.length < 6) {
+      setChangePasswordError(t('settings.changePasswordErrorShort'))
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setChangePasswordError(t('settings.changePasswordErrorMatch'))
+      return
+    }
+
+    setChangingPassword(true)
+    try {
+      const { createClient } = await import('@/lib/supabase/client')
+      const supabase = createClient()
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+
+      if (!user?.email) {
+        setChangePasswordError(t('settings.changePasswordError'))
+        return
+      }
+
+      const { error: verifyError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: currentPassword,
+      })
+      if (verifyError) {
+        setChangePasswordError(t('settings.changePasswordErrorCurrent'))
+        return
+      }
+
+      const { error: updateError } = await supabase.auth.updateUser({ password: newPassword })
+      if (updateError) {
+        setChangePasswordError(updateError.message || t('settings.changePasswordError'))
+        return
+      }
+
+      setChangePasswordSuccess(true)
+      playBeepSound(preferences.sound)
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+      setTimeout(() => {
+        setChangePassword(false)
+        setChangePasswordSuccess(false)
+      }, 2000)
+    } catch (err) {
+      setChangePasswordError(err instanceof Error ? err.message : t('settings.changePasswordError'))
+    } finally {
+      setChangingPassword(false)
+    }
   }
 
   function toggleSound(value: boolean) {
     updatePreference('sound', value)
   }
 
-  function playBeepSound() {
-    if (typeof window === 'undefined' || !preferences.sound) return
-    const ctx = new window.AudioContext()
-    const oscillator = ctx.createOscillator()
-    const gainNode = ctx.createGain()
-    oscillator.connect(gainNode)
-    gainNode.connect(ctx.destination)
-    oscillator.frequency.value = 800
-    gainNode.gain.value = 0.1
-    oscillator.start()
-    gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1)
-    oscillator.stop(ctx.currentTime + 0.1)
+  function closeChangePassword() {
+    setChangePassword(false)
+    setCurrentPassword('')
+    setNewPassword('')
+    setConfirmPassword('')
+    setChangePasswordError('')
+    setChangePasswordSuccess(false)
   }
 
   const displayName = profile.name.trim() || t('common.administrator')
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 p-4 pb-24 md:p-6">
+      <SettingsTabs />
       <div>
         <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-50">{t('settings.title')}</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">{t('settings.subtitle')}</p>
       </div>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+      <section id="profile" className="scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
         <div className="flex items-center gap-4 p-5">
           <div className="relative h-16 w-16 shrink-0">
             {profile.photo ? (
@@ -468,90 +511,107 @@ const [changePasswordSuccess, setChangePasswordSuccess] = useState(false)
         </div>
       </section>
 
-      {changePassword && (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-          <div className="px-5 py-4">
-            <h2 className="text-sm font-medium text-slate-700 dark:text-slate-300">{t('settings.changePassword')}</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{t('settings.changePasswordCurrent')}</p>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                changePasswordHandler()
-              }}
-              className="space-y-4 p-4"
-            >
-              <div>
-                <Label htmlFor="current-password">{t('settings.changePasswordCurrent')}</Label>
-                <Input
-                  id="current-password"
-                  type="password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder={t('settings.changePasswordCurrent')}
-                  autoComplete="current-password"
-                />
-              </div>
-              <div>
-                <Label htmlFor="new-password">{t('settings.changePasswordNew')}</Label>
-                <Input
-                  id="new-password"
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder={t('settings.changePasswordNew')}
-                  autoComplete="new-password"
-                />
-              </div>
-              <div>
-                <Label htmlFor="confirm-password">{t('settings.changePasswordConfirm')}</Label>
-                <Input
-                  id="confirm-password"
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder={t('settings.changePasswordConfirm')}
-                  autoComplete="confirm-password"
-                />
-              </div>
-              <div className="flex items-center gap-3 pt-1">
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-700"
-                >
-                  <Save size={15} /> {t('common.save')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setChangePassword(false)
-                    setCurrentPassword('')
-                    setNewPassword('')
-                    setConfirmPassword('')
-                    setChangePasswordError('')
-                    setChangePasswordSuccess(false)
-                  }}
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                >
-                  <X size={15} /> {t('common.cancel')}
-                </button>
-              </div>
-              {changePasswordError && (
-                <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-500/10 dark:text-rose-300">
-                  {changePasswordError}
-                </p>
-              )}
-              {changePasswordSuccess && (
-                <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
-                  {t('settings.changePasswordSuccess')}
-                </p>
-              )}
-            </form>
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+        <div className="flex items-center justify-between gap-4 px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <KeyRound size={18} />
+            </span>
+            <div>
+              <div className="text-sm font-medium text-slate-900 dark:text-slate-100">{t('settings.changePassword')}</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">{t('settings.changePasswordCurrent')}</div>
+            </div>
           </div>
-        </section>
-      )}
+          <button
+            type="button"
+            onClick={() => {
+              if (changePassword) closeChangePassword()
+              else {
+                setChangePasswordError('')
+                setChangePasswordSuccess(false)
+                setChangePassword(true)
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            {t('settings.changePassword')}
+          </button>
+        </div>
+
+        {changePassword && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              void changePasswordHandler()
+            }}
+            className="space-y-4 border-t border-slate-100 p-5 dark:border-slate-700"
+          >
+            <div>
+              <Label htmlFor="current-password">{t('settings.changePasswordCurrent')}</Label>
+              <Input
+                id="current-password"
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder={t('settings.changePasswordCurrent')}
+                autoComplete="current-password"
+              />
+            </div>
+            <div>
+              <Label htmlFor="new-password">{t('settings.changePasswordNew')}</Label>
+              <Input
+                id="new-password"
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder={t('settings.changePasswordNew')}
+                autoComplete="new-password"
+              />
+            </div>
+            <div>
+              <Label htmlFor="confirm-password">{t('settings.changePasswordConfirm')}</Label>
+              <Input
+                id="confirm-password"
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder={t('settings.changePasswordConfirm')}
+                autoComplete="confirm-password"
+              />
+            </div>
+            <div className="flex items-center gap-3 pt-1">
+              <button
+                type="submit"
+                disabled={changingPassword}
+                className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-60"
+              >
+                {changingPassword ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+                {changingPassword ? t('common.saving') : t('common.save')}
+              </button>
+              <button
+                type="button"
+                onClick={closeChangePassword}
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                <X size={15} /> {t('common.cancel')}
+              </button>
+            </div>
+            {changePasswordError && (
+              <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-500/10 dark:text-rose-300">
+                {changePasswordError}
+              </p>
+            )}
+            {changePasswordSuccess && (
+              <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
+                {t('settings.changePasswordSuccess')}
+              </p>
+            )}
+          </form>
+        )}
+      </section>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-        <div className="flex items-center justify-between gap-4 border-t border-slate-100 px-5 py-4 dark:border-slate-700">
+        <div className="flex items-center justify-between gap-4 px-5 py-4">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               <Speaker size={18} />

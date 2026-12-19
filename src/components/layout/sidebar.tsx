@@ -12,16 +12,20 @@ import {
   BarChart3,
   Settings,
   LogOut,
-  Building,
+  Tag,
   Loader2,
 } from 'lucide-react'
+import Logo from '@/components/ui/logo'
 import { useTranslationCtx } from '@/lib/i18n'
+import { useHallData } from '@/lib/store'
+import { canAccessPath } from '@/lib/permissions'
 
 const nav = [
   { href: '/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
   { href: '/bookings', labelKey: 'nav.bookings', icon: CalendarDays },
   { href: '/customers', labelKey: 'nav.customers', icon: Users },
   { href: '/payments', labelKey: 'nav.payments', icon: Wallet },
+  { href: '/pricing', labelKey: 'nav.pricing', icon: Tag },
   { href: '/reports', labelKey: 'nav.reports', icon: BarChart3 },
   { href: '/settings', labelKey: 'nav.settings', icon: Settings },
 ]
@@ -34,8 +38,10 @@ export default function Sidebar({ businessName }: { businessName: string }) {
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null)
   const linkRefs = useRef<Array<HTMLAnchorElement | null>>([])
   const restoreFocusRef = useRef(false)
+  const { role } = useHallData()
+  const visibleNav = nav.filter((n) => canAccessPath(role, n.href))
 
-  const activeIndex = nav.findIndex((n) => pathname === n.href || pathname.startsWith(n.href + '/'))
+  const activeIndex = visibleNav.findIndex((n) => pathname === n.href || pathname.startsWith(n.href + '/'))
 
   useEffect(() => {
     if (!restoreFocusRef.current) return
@@ -54,13 +60,13 @@ export default function Sidebar({ businessName }: { businessName: string }) {
 
     let next = current
     if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
-      next = (current + 1) % nav.length
+      next = (current + 1) % visibleNav.length
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-      next = (current - 1 + nav.length) % nav.length
+      next = (current - 1 + visibleNav.length) % visibleNav.length
     } else if (e.key === 'Home') {
       next = 0
     } else if (e.key === 'End') {
-      next = nav.length - 1
+      next = visibleNav.length - 1
     } else {
       return
     }
@@ -91,9 +97,9 @@ export default function Sidebar({ businessName }: { businessName: string }) {
             initial={{ scale: 0.8, rotate: -8, opacity: 0 }}
             animate={{ scale: 1, rotate: 0, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 260, damping: 18 }}
-            className="h-10 w-10 rounded-xl bg-brand-600 flex items-center justify-center text-white shadow-lg shadow-brand-600/30"
+            className="shrink-0 drop-shadow-lg drop-shadow-brand-600/25"
           >
-            <Building size={20} />
+            <Logo size={40} />
           </motion.div>
           <div>
             <div className="text-base font-semibold leading-tight text-slate-900 dark:text-slate-100 truncate max-w-[150px]">
@@ -105,7 +111,7 @@ export default function Sidebar({ businessName }: { businessName: string }) {
       </div>
 
       <nav className="flex-1 px-3 py-4 space-y-1" onKeyDown={handleKeyDown}>
-        {nav.map((n, i) => {
+        {visibleNav.map((n, i) => {
           const Icon = n.icon
           const active = pathname === n.href || pathname.startsWith(n.href + '/')
           const tabbable = i === (focusedIndex ?? activeIndex)

@@ -10,9 +10,11 @@ import { useHallData } from '@/lib/store'
 import type { Payment } from '@/lib/types'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { useTranslationCtx } from '@/lib/i18n'
+import { canManagePayments } from '@/lib/permissions'
 
 export default function PaymentsView() {
-  const { payments, bookings, customers, settings, deletePayment } = useHallData()
+  const { payments, bookings, customers, settings, deletePayment, role } = useHallData()
+  const canManage = canManagePayments(role)
   const toast = useToast()
   const { t } = useTranslationCtx()
   const [search, setSearch] = useState('')
@@ -71,9 +73,11 @@ export default function PaymentsView() {
           <h1 className="text-2xl font-bold text-slate-900">{t('payments.title')}</h1>
           <p className="text-sm text-slate-500">{t('payments.subtitle')}</p>
         </div>
-        <Button className="sm:ml-auto" onClick={() => setFormOpen(true)}>
-          <Plus size={16} /> {t('payments.recordPayment')}
-        </Button>
+        {canManage && (
+          <Button className="sm:ml-auto" onClick={() => setFormOpen(true)}>
+            <Plus size={16} /> {t('payments.recordPayment')}
+          </Button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -114,9 +118,11 @@ export default function PaymentsView() {
           <div className="py-16 text-center">
             <Wallet className="mx-auto text-slate-300 mb-2" size={36} />
             <p className="text-sm text-slate-400">{t('payments.noPayments')}</p>
-            <Button className="mt-3" onClick={() => setFormOpen(true)}>
-              <Plus size={16} /> {t('payments.recordPaymentShort')}
-            </Button>
+            {canManage && (
+              <Button className="mt-3" onClick={() => setFormOpen(true)}>
+                <Plus size={16} /> {t('payments.recordPaymentShort')}
+              </Button>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -129,7 +135,7 @@ export default function PaymentsView() {
                   <th className="px-4 py-3 font-medium">{t('payments.method')}</th>
                   <th className="px-4 py-3 font-medium">{t('payments.amount')}</th>
                   <th className="px-4 py-3 font-medium">{t('payments.notes')}</th>
-                  <th className="px-4 py-3 font-medium text-right">{t('bookings.actions')}</th>
+                  {canManage && <th className="px-4 py-3 font-medium text-right">{t('bookings.actions')}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -149,17 +155,19 @@ export default function PaymentsView() {
                       {formatCurrency(p.amount, settings.currency)}
                     </td>
                     <td className="px-4 py-3 text-slate-400 text-xs max-w-[160px] truncate">{p.notes ?? '—'}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end">
-                        <button
-                          onClick={() => setDeleteTarget(p)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                          aria-label={t('common.delete')}
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </td>
+                    {canManage && (
+                      <td className="px-4 py-3">
+                        <div className="flex justify-end">
+                          <button
+                            onClick={() => setDeleteTarget(p)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                            aria-label={t('common.delete')}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -168,8 +176,9 @@ export default function PaymentsView() {
         )}
       </div>
 
-      {formOpen && <PaymentForm open={formOpen} onClose={() => setFormOpen(false)} />}
+      {canManage && formOpen && <PaymentForm open={formOpen} onClose={() => setFormOpen(false)} />}
 
+      {canManage && (
       <Modal
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
@@ -194,6 +203,7 @@ export default function PaymentsView() {
           {t('payments.deleteConfirm')} <span className="font-medium text-slate-800">{formatCurrency(deleteTarget?.amount ?? 0, settings.currency)}</span>.
         </p>
       </Modal>
+      )}
     </div>
   )
 }

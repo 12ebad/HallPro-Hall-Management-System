@@ -15,6 +15,7 @@ export interface AppPreferences {
 
 export const PROFILE_KEY = 'hallpro_profile_v1'
 export const PREFERENCES_KEY = 'hallpro_preferences_v1'
+export const PROFILE_UPDATED_EVENT = 'hallpro-profile-updated'
 
 export const defaultProfile: ProfileSettings = {
   name: '',

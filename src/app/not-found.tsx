@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Building2 } from 'lucide-react'
+import Logo from '@/components/ui/logo'
 import { useTranslationCtx } from '@/lib/i18n'
 
 export default function NotFound() {
@@ -9,8 +9,8 @@ export default function NotFound() {
   return (
     <div className="min-h-screen grid place-items-center bg-[#f6f5fb] px-4">
       <div className="w-full max-w-sm text-center">
-        <div className="mx-auto h-14 w-14 rounded-2xl bg-brand-600 text-white flex items-center justify-center shadow-lg shadow-brand-600/30">
-          <Building2 size={26} />
+        <div className="mx-auto h-14 w-14 drop-shadow-xl drop-shadow-brand-600/25">
+          <Logo size={56} />
         </div>
         <h1 className="mt-5 text-3xl font-bold text-slate-900">{t('error.pageNotFound')}</h1>
         <p className="mt-2 text-sm text-slate-500">

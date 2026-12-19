@@ -1,4 +1,4 @@
-import type { AppSettings, Booking, Customer, Hall, Payment } from './types'
+import type { AppSettings, Booking, Customer, Hall, Payment, PricingRule } from './types'
 
 export const defaultSettings: AppSettings = {
   business_name: 'HallPro',
@@ -60,6 +60,54 @@ export const mockHalls: Hall[] = [
     location: 'Ground Floor, North Wing',
     price_per_day: 30000,
     description: 'Intimate lounge for small meetings and private dinners.',
+    is_active: true,
+  },
+]
+
+export const mockPricingRules: PricingRule[] = [
+  {
+    id: 'rule_1',
+    hall_id: 'hall_1',
+    day_type: 'weekend',
+    date_range_start: null,
+    date_range_end: null,
+    price: 150000,
+    is_active: true,
+  },
+  {
+    id: 'rule_2',
+    hall_id: 'hall_1',
+    day_type: 'peak',
+    date_range_start: '2026-12-20',
+    date_range_end: '2027-01-05',
+    price: 180000,
+    is_active: true,
+  },
+  {
+    id: 'rule_3',
+    hall_id: 'hall_2',
+    day_type: 'weekend',
+    date_range_start: null,
+    date_range_end: null,
+    price: 100000,
+    is_active: true,
+  },
+  {
+    id: 'rule_4',
+    hall_id: 'hall_3',
+    day_type: 'weekend',
+    date_range_start: null,
+    date_range_end: null,
+    price: 75000,
+    is_active: false,
+  },
+  {
+    id: 'rule_5',
+    hall_id: 'hall_2',
+    day_type: 'peak',
+    date_range_start: '2026-12-20',
+    date_range_end: '2027-01-05',
+    price: 115000,
     is_active: true,
   },
 ]

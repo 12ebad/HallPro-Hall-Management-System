@@ -12,6 +12,28 @@ export type EventType =
 
 export type PaymentMethod = 'Cash' | 'Bank' | 'Card' | 'Other'
 
+export type UserRole = 'admin' | 'manager' | 'staff'
+
+export interface TeamUser {
+  id: string
+  email: string
+  full_name: string
+  role: UserRole
+  is_active: boolean
+}
+
+export type PricingDayType = 'weekday' | 'weekend' | 'peak'
+
+export interface PricingRule {
+  id: string
+  hall_id: string
+  day_type: PricingDayType
+  date_range_start: string | null
+  date_range_end: string | null
+  price: number
+  is_active: boolean
+}
+
 export interface Hall {
   id: string
   name: string

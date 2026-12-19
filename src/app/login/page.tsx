@@ -6,12 +6,12 @@ export const metadata = { title: 'Sign in — HallPro' }
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ redirect?: string }>
+  searchParams: Promise<{ inactive?: string }>
 }) {
-  const { redirect } = await searchParams
+  const params = await searchParams
   return (
     <AuthShell titleKey="auth.welcomeBack" subtitleKey="auth.signInSubtitle">
-      <LoginForm redirectTo={redirect ?? '/dashboard'} />
+      <LoginForm inactive={params?.inactive === '1'} />
     </AuthShell>
   )
 }

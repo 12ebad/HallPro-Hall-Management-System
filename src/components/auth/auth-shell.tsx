@@ -1,7 +1,8 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Building, CalendarCheck, ShieldCheck, Sparkles } from 'lucide-react'
+import { CalendarCheck, ShieldCheck, Sparkles } from 'lucide-react'
+import Logo from '@/components/ui/logo'
 import { useTranslationCtx } from '@/lib/i18n'
 
 const highlights = [
@@ -42,8 +43,8 @@ export default function AuthShell({
           transition={{ duration: 0.5 }}
           className="relative z-10 flex items-center gap-3"
         >
-          <div className="h-11 w-11 rounded-xl bg-brand-600 flex items-center justify-center shadow-lg shadow-brand-600/40">
-            <Building size={22} />
+          <div className="h-11 w-11 shrink-0 drop-shadow-lg drop-shadow-brand-600/40">
+            <Logo size={44} />
           </div>
           <div>
             <div className="text-lg font-semibold leading-tight">HallPro</div>
@@ -96,8 +97,8 @@ export default function AuthShell({
           className="w-full max-w-sm"
         >
           <div className="lg:hidden mb-6 flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-brand-600 flex items-center justify-center text-white">
-              <Building size={20} />
+            <div className="h-10 w-10 shrink-0 drop-shadow-lg drop-shadow-brand-600/25">
+              <Logo size={40} />
             </div>
             <div className="text-base font-semibold text-slate-900">HallPro</div>
           </div>

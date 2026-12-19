@@ -43,23 +43,53 @@ export default function DashboardPage() {
     })
   }, [bookings, hallById, customerById, paidByBooking])
 
-  // One pass over bookings instead of four separate .filter() scans.
   const stats: StatItem[] = useMemo(() => {
+    const now = new Date()
+    const currentKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+    const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+    const previousKey = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`
+
     let confirmed = 0
     let pending = 0
     let cancelled = 0
+    let currentTotal = 0
+    let previousTotal = 0
+    let currentConfirmed = 0
+    let previousConfirmed = 0
+    let currentPending = 0
+    let previousPending = 0
+    let currentCancelled = 0
+    let previousCancelled = 0
 
     for (const b of bookings) {
       if (b.status === 'Confirmed') confirmed += 1
       else if (b.status === 'Pending') pending += 1
       else if (b.status === 'Cancelled') cancelled += 1
+
+      const month = b.event_date.slice(0, 7)
+      if (month === currentKey) {
+        currentTotal += 1
+        if (b.status === 'Confirmed') currentConfirmed += 1
+        else if (b.status === 'Pending') currentPending += 1
+        else if (b.status === 'Cancelled') currentCancelled += 1
+      } else if (month === previousKey) {
+        previousTotal += 1
+        if (b.status === 'Confirmed') previousConfirmed += 1
+        else if (b.status === 'Pending') previousPending += 1
+        else if (b.status === 'Cancelled') previousCancelled += 1
+      }
+    }
+
+    const trend = (cur: number, prev: number) => {
+      if (prev === 0) return cur === 0 ? 0 : 100
+      return Math.round(((cur - prev) / prev) * 100)
     }
 
     return [
-      { label: 'dashboard.totalBookings', value: bookings.length, trend: 12, icon: 'total' },
-      { label: 'dashboard.confirmed', value: confirmed, trend: 4, icon: 'confirmed' },
-      { label: 'dashboard.pending', value: pending, trend: 2, icon: 'pending' },
-      { label: 'dashboard.cancelled', value: cancelled, trend: -1, icon: 'cancelled' },
+      { label: 'dashboard.totalBookings', value: bookings.length, trend: trend(currentTotal, previousTotal), icon: 'total' },
+      { label: 'dashboard.confirmed', value: confirmed, trend: trend(currentConfirmed, previousConfirmed), icon: 'confirmed' },
+      { label: 'dashboard.pending', value: pending, trend: trend(currentPending, previousPending), icon: 'pending' },
+      { label: 'dashboard.cancelled', value: cancelled, trend: trend(currentCancelled, previousCancelled), icon: 'cancelled' },
     ]
   }, [bookings])
 
