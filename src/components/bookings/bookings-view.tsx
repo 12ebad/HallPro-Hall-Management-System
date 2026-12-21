@@ -41,7 +41,7 @@ export default function BookingsView() {
   const params = useSearchParams()
   const pathname = usePathname()
   const router = useRouter()
-  const { bookings, halls, customers, payments, settings, deleteBooking, role } = useHallData()
+  const { bookings, halls, payments, settings, deleteBooking, role } = useHallData()
   const canManage = canManageBookings(role)
   const toast = useToast()
   const { t } = useTranslationCtx()
@@ -69,7 +69,6 @@ export default function BookingsView() {
   }, [newParam, canManage])
 
   const hallById = useMemo(() => new Map(halls.map((h) => [h.id, h])), [halls])
-  const customerById = useMemo(() => new Map(customers.map((c) => [c.id, c])), [customers])
   const paidByBooking = useMemo(() => {
     const map = new Map<string, number>()
     for (const p of payments) {
@@ -85,13 +84,12 @@ export default function BookingsView() {
         return {
           ...b,
           hall: hallById.get(b.hall_id) ?? null,
-          customer: customerById.get(b.customer_id) ?? null,
           paid,
           balance: b.total_amount - paid,
         }
       })
       .sort((a, b) => (a.event_date + a.start_time).localeCompare(b.event_date + b.start_time))
-  }, [bookings, hallById, customerById, paidByBooking])
+  }, [bookings, hallById, paidByBooking])
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -100,7 +98,7 @@ export default function BookingsView() {
       if (dateFrom && b.event_date < dateFrom) return false
       if (dateTo && b.event_date > dateTo) return false
       if (q) {
-        const hay = [b.customer?.full_name, b.customer?.phone, b.event_type, b.hall?.name]
+        const hay = [b.customer_name, b.customer_phone, b.event_type, b.hall?.name]
           .filter(Boolean)
           .join(' ')
           .toLowerCase()
@@ -174,8 +172,8 @@ export default function BookingsView() {
       ],
       ...filtered.map((b) => [
         b.event_date,
-        b.customer?.full_name ?? '',
-        b.customer?.phone ?? '',
+        b.customer_name,
+        b.customer_phone,
         b.event_type,
         b.hall?.name ?? '',
         b.start_time,
@@ -266,8 +264,8 @@ export default function BookingsView() {
                   <tr key={b.id} className="border-b border-slate-50 hover:bg-slate-50/60">
                     <td className="px-4 py-3 whitespace-nowrap text-slate-700">{formatDate(b.event_date)}</td>
                     <td className="px-4 py-3">
-                      <div className="font-medium text-slate-800">{b.customer?.full_name ?? '—'}</div>
-                      <div className="text-[11px] text-slate-400">{b.customer?.phone ?? ''}</div>
+                      <div className="font-medium text-slate-800">{b.customer_name || '—'}</div>
+                      <div className="text-[11px] text-slate-400">{b.customer_phone}</div>
                     </td>
                     <td className="px-4 py-3">
                       <span className={cn('text-[11px] px-2 py-0.5 rounded-full', eventColor(b.event_type))}>
@@ -374,7 +372,7 @@ export default function BookingsView() {
         }
       >
         <p className="text-sm text-slate-600">
-          {t('bookings.deleteConfirm')} <span className="font-medium text-slate-800">{deleteTarget?.customer?.full_name ?? t('bookings.customer')}</span>.
+          {t('bookings.deleteConfirm')} <span className="font-medium text-slate-800">{deleteTarget?.customer_name || t('bookings.customer')}</span>.
         </p>
       </Modal>
       )}

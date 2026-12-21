@@ -336,7 +336,7 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
                   <div className="text-xs font-medium text-slate-500 w-24">{b.start_time} – {b.end_time}</div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-medium text-slate-800 truncate">
-                      {b.customer?.full_name ?? t('calendar.customerLabel')} · {t('event.' + b.event_type)}
+                      {b.customer_name || t('calendar.customerLabel')} · {t('event.' + b.event_type)}
                     </div>
                     <div className="text-xs text-slate-400 truncate">{b.hall?.name ?? t('calendar.hallLabel')}</div>
                   </div>
@@ -372,14 +372,14 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
             {selectedBookings.map((b) => (
               <div key={b.id} className="rounded-xl border border-slate-100 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="font-medium text-slate-800">{b.customer?.full_name ?? t('calendar.customerLabel')}</div>
+                  <div className="font-medium text-slate-800">{b.customer_name || t('calendar.customerLabel')}</div>
                   <span className={cn('text-[11px] px-2 py-0.5 rounded-full', statusColor(b.status))}>
                     {t('status.' + b.status)}
                   </span>
                 </div>
-                {b.customer?.phone && (
+                {b.customer_phone && (
                   <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
-                    <Phone size={12} /> {b.customer.phone}
+                    <Phone size={12} /> {b.customer_phone}
                   </div>
                 )}
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mt-1">

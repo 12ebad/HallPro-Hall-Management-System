@@ -46,6 +46,24 @@ interface StoreValue extends HallProData {
 const StoreContext = createContext<StoreValue | null>(null)
 const DEMO_KEY = 'hallpro_demo_v1'
 
+function normalizeDemoBookings(
+  bookings: (Booking & { customer_id?: string })[],
+  customers: Customer[]
+): Booking[] {
+  return bookings.map((legacyBooking) => {
+    const linked = legacyBooking.customer_id
+      ? customers.find((c) => c.id === legacyBooking.customer_id)
+      : undefined
+    const { customer_id: _legacyCustomerId, ...booking } = legacyBooking
+    void _legacyCustomerId
+    return {
+      ...booking,
+      customer_name: legacyBooking.customer_name || linked?.full_name || 'Customer',
+      customer_phone: legacyBooking.customer_phone || linked?.phone || '',
+    }
+  })
+}
+
 function PayloadId(payload: RealtimePostgresChangesPayload<Row>): string | null {
   const source = payload.eventType === 'DELETE' ? payload.old : payload.new
   const id = (source as Row)?.id
@@ -87,14 +105,22 @@ export function HallDataProvider({
       const raw = localStorage.getItem(DEMO_KEY)
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<HallProData>
-        setData((prev) => ({
-          halls: parsed.halls ?? prev.halls,
-          customers: parsed.customers ?? prev.customers,
-          bookings: parsed.bookings ?? prev.bookings,
-          payments: parsed.payments ?? prev.payments,
-          pricing_rules: parsed.pricing_rules ?? prev.pricing_rules,
-          settings: parsed.settings ?? prev.settings,
-        }))
+        setData((prev) => {
+          const customers = parsed.customers ?? prev.customers
+          return {
+            halls: parsed.halls ?? prev.halls,
+            customers,
+            bookings: parsed.bookings
+              ? normalizeDemoBookings(
+                  parsed.bookings as (Booking & { customer_id?: string })[],
+                  customers
+                )
+              : prev.bookings,
+            payments: parsed.payments ?? prev.payments,
+            pricing_rules: parsed.pricing_rules ?? prev.pricing_rules,
+            settings: parsed.settings ?? prev.settings,
+          }
+        })
       }
     } catch {
       // ignore corrupted local data
@@ -285,15 +311,10 @@ export function HallDataProvider({
           const { error } = await sb.from('customers').delete().eq('id', id)
           if (error) throw error
         }
-        setData((p) => {
-          const removedBookings = new Set(p.bookings.filter((b) => b.customer_id === id).map((b) => b.id))
-          return {
-            ...p,
-            customers: p.customers.filter((c) => c.id !== id),
-            bookings: p.bookings.filter((b) => b.customer_id !== id),
-            payments: p.payments.filter((pay) => !removedBookings.has(pay.booking_id)),
-          }
-        })
+        setData((p) => ({
+          ...p,
+          customers: p.customers.filter((c) => c.id !== id),
+        }))
       },
       addBooking: async (d) => {
         if (!userId) {

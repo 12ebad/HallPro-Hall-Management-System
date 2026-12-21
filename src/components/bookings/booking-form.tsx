@@ -19,7 +19,7 @@ export default function BookingForm({
   initial: Booking | null
   onClose: () => void
 }) {
-  const { customers, halls, bookings, pricing_rules, settings, addBooking, updateBooking, addCustomer } = useHallData()
+  const { halls, bookings, pricing_rules, settings, addBooking, updateBooking } = useHallData()
   const { t } = useTranslationCtx()
 
   const hallOptions = useMemo(() => {
@@ -36,10 +36,9 @@ export default function BookingForm({
   const defaultHall = halls.find((h) => h.id === defaultHallId) ?? null
   const initialAutoTotal = !initial && defaultHall ? calculatePrice(defaultHall, defaultEventDate, pricing_rules).total : null
 
-  const [customerId, setCustomerId] = useState(initial?.customer_id ?? customers[0]?.id ?? '__new__')
-  const [newName, setNewName] = useState('')
-  const [newPhone, setNewPhone] = useState('')
-  const [hallId, setHallId] = useState(defaultHallId)
+  const hallId = defaultHallId
+  const [customerName, setCustomerName] = useState(initial?.customer_name ?? '')
+  const [customerPhone, setCustomerPhone] = useState(initial?.customer_phone ?? '')
   const [eventType, setEventType] = useState<EventType>(initial?.event_type ?? 'Wedding')
   const [eventDate, setEventDate] = useState(defaultEventDate)
   const [startTime, setStartTime] = useState(initial?.start_time ?? '18:00')
@@ -63,11 +62,6 @@ export default function BookingForm({
     if (hall) setTotal(String(calculatePrice(hall, nextDate, pricing_rules).total))
   }
 
-  function onHallChange(id: string) {
-    setHallId(id)
-    recalcTotal(id, eventDate)
-  }
-
   function onDateChange(value: string) {
     setEventDate(value)
     recalcTotal(hallId, value)
@@ -76,11 +70,14 @@ export default function BookingForm({
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
+    const name = customerName.trim()
+    const phone = customerPhone.trim()
+    if (!name) return setError(t('booking.form.errors.customerName'))
+    if (!phone) return setError(t('booking.form.errors.customerPhone'))
     if (!hallId) return setError(t('booking.form.errors.selectHall'))
     if (!eventDate) return setError(t('booking.form.errors.selectDate'))
     if (!startTime || !endTime) return setError(t('booking.form.errors.setTimes'))
     if (endTime <= startTime) return setError(t('booking.form.errors.endAfterStart'))
-    if (customerId === '__new__' && !newName.trim()) return setError(t('booking.form.errors.customerName'))
     const totalAmount = Number(total)
     const advanceAmount = Number(advance)
     if (!Number.isFinite(totalAmount) || totalAmount < 0) return setError(t('booking.form.errors.validTotal'))
@@ -100,21 +97,10 @@ export default function BookingForm({
 
     setSaving(true)
     try {
-      let resolvedCustomerId = customerId
-      if (customerId === '__new__') {
-        const created = await addCustomer({
-          full_name: newName.trim(),
-          phone: newPhone.trim() || null,
-          email: null,
-          address: null,
-          notes: null,
-        })
-        resolvedCustomerId = created.id
-      }
-
       const payload = {
         hall_id: hallId,
-        customer_id: resolvedCustomerId,
+        customer_name: name,
+        customer_phone: phone,
         event_type: eventType,
         event_date: eventDate,
         start_time: startTime,
@@ -157,41 +143,23 @@ export default function BookingForm({
       <form id="booking-form" onSubmit={submit} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <Label>{t('booking.form.customer')}</Label>
-            <Select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
-              {customers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.full_name}
-                </option>
-              ))}
-              <option value="__new__">＋ {t('booking.form.addCustomer')}</option>
-            </Select>
+            <Label>{t('booking.form.customerName')}</Label>
+            <Input
+              value={customerName}
+              onChange={(e) => setCustomerName(e.target.value)}
+              placeholder={t('booking.form.customerNamePlaceholder')}
+            />
           </div>
           <div>
-            <Label>{t('booking.form.hall')}</Label>
-            <Select value={hallId} onChange={(e) => onHallChange(e.target.value)}>
-              {hallOptions.length === 0 && <option value="">{t('booking.form.hallSelectPlaceholder')}</option>}
-              {hallOptions.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.name} · {formatCurrency(h.price_per_day, settings.currency)}{h.is_active ? '' : ' (' + t('hall.inactive') + ')'}
-                </option>
-              ))}
-            </Select>
+            <Label>{t('booking.form.customerPhone')}</Label>
+            <Input
+              type="tel"
+              value={customerPhone}
+              onChange={(e) => setCustomerPhone(e.target.value)}
+              placeholder={t('booking.form.customerPhonePlaceholder')}
+            />
           </div>
         </div>
-
-        {customerId === '__new__' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3">
-            <div>
-              <Label>{t('booking.form.newCustomer')}</Label>
-              <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t('booking.form.newCustomerPlaceholder')} />
-            </div>
-            <div>
-              <Label>{t('booking.form.phone')}</Label>
-              <Input value={newPhone} onChange={(e) => setNewPhone(e.target.value)} placeholder={t('booking.form.phonePlaceholder')} />
-            </div>
-          </div>
-        )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>

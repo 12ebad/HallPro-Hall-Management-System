@@ -48,6 +48,7 @@ function matches(pathname: string, prefix: string): boolean {
 
 export function isAdminOnlyPath(pathname: string): boolean {
   return (
+    matches(pathname, '/halls') ||
     matches(pathname, '/pricing') ||
     matches(pathname, '/settings/team-users')
   )

@@ -3,7 +3,6 @@
 import { memo, useMemo } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { ArrowRight, PartyPopper } from 'lucide-react'
 import type { BookingWithRelations } from '@/lib/types'
 import { cn, statusColor, todayISO } from '@/lib/utils'
 import { useTranslationCtx } from '@/lib/i18n'
@@ -21,8 +20,8 @@ function UpcomingBookings({ bookings }: { bookings: BookingWithRelations[] }) {
   }, [bookings])
 
   return (
-    <div className="space-y-4">
-      <div className="bg-white rounded-2xl border border-slate-200 p-4">
+    <div className="h-full">
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 h-full flex flex-col">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-semibold text-slate-900">{t('dashboard.upcomingBookings')}</h2>
           <Link href="/bookings" className="text-[11px] font-medium text-brand-600 hover:text-brand-700">
@@ -30,9 +29,9 @@ function UpcomingBookings({ bookings }: { bookings: BookingWithRelations[] }) {
           </Link>
         </div>
         {upcoming.length === 0 ? (
-          <p className="text-sm text-slate-400 py-6 text-center">{t('dashboard.noUpcoming')}</p>
+          <p className="text-sm text-slate-400 flex flex-1 items-center justify-center py-10 text-center">{t('dashboard.noUpcoming')}</p>
         ) : (
-          <ul className="space-y-2.5">
+          <ul className="space-y-3 flex-1 overflow-y-auto">
             {upcoming.map((b, i) => {
               const d = new Date(b.event_date + 'T00:00:00')
               return (
@@ -49,7 +48,7 @@ function UpcomingBookings({ bookings }: { bookings: BookingWithRelations[] }) {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium text-slate-800 truncate">
-                      {b.customer?.full_name ?? t('bookings.customer')}
+                      {b.customer_name || t('bookings.customer')}
                     </div>
                     <div className="text-[11px] text-slate-400 truncate">{t('event.' + b.event_type)}</div>
                   </div>
@@ -61,20 +60,6 @@ function UpcomingBookings({ bookings }: { bookings: BookingWithRelations[] }) {
             })}
           </ul>
         )}
-      </div>
-
-      <div className="rounded-2xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 p-5 text-white relative overflow-hidden">
-        <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10" />
-        <div className="absolute -right-2 bottom-2 h-16 w-16 rounded-full bg-white/10" />
-        <PartyPopper size={26} className="mb-2 text-white/90" />
-        <h3 className="font-semibold leading-snug">{t('dashboard.makeEventsMemorable')}</h3>
-        <p className="text-xs text-white/70 mt-1 mb-3">{t('dashboard.bookHall')}</p>
-        <Link
-          href="/bookings"
-          className="inline-flex items-center gap-1.5 bg-white text-brand-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-brand-50"
-        >
-          {t('dashboard.bookNow')} <ArrowRight size={13} />
-        </Link>
       </div>
     </div>
   )

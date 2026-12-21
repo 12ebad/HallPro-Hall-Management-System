@@ -57,7 +57,8 @@ export interface Customer {
 export interface Booking {
   id: string
   hall_id: string
-  customer_id: string
+  customer_name: string
+  customer_phone: string
   event_type: EventType
   event_date: string // YYYY-MM-DD
   start_time: string // HH:mm
@@ -87,7 +88,6 @@ export interface AppSettings {
 
 export interface BookingWithRelations extends Booking {
   hall?: Hall | null
-  customer?: Customer | null
   paid?: number
   balance?: number
 }

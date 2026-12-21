@@ -65,7 +65,8 @@ export function mapBooking(r: Row): Booking {
   return {
     id: str(r.id),
     hall_id: str(r.hall_id),
-    customer_id: str(r.customer_id),
+    customer_name: str(r.customer_name),
+    customer_phone: str(r.customer_phone),
     event_type: r.event_type as Booking['event_type'],
     event_date: str(r.event_date),
     start_time: hhmm(r.start_time),
@@ -138,7 +139,7 @@ export async function fetchAllData(supabase: SupabaseClient, userId: string): Pr
     supabase
       .from('bookings')
       .select(
-        'id, hall_id, customer_id, event_type, event_date, start_time, end_time, status, total_amount, advance_amount, notes, created_at',
+        'id, hall_id, customer_name, customer_phone, event_type, event_date, start_time, end_time, status, total_amount, advance_amount, notes, created_at',
       )
       .order('created_at', { ascending: true }),
     supabase

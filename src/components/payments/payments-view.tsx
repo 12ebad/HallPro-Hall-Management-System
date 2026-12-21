@@ -13,7 +13,7 @@ import { useTranslationCtx } from '@/lib/i18n'
 import { canManagePayments } from '@/lib/permissions'
 
 export default function PaymentsView() {
-  const { payments, bookings, customers, settings, deletePayment, role } = useHallData()
+  const { payments, bookings, settings, deletePayment, role } = useHallData()
   const canManage = canManagePayments(role)
   const toast = useToast()
   const { t } = useTranslationCtx()
@@ -26,17 +26,16 @@ export default function PaymentsView() {
     return payments
       .map((p) => {
         const booking = bookings.find((b) => b.id === p.booking_id)
-        const customer = booking ? customers.find((c) => c.id === booking.customer_id) : undefined
-        return { ...p, booking, customer }
+        return { ...p, booking }
       })
       .sort((a, b) => b.payment_date.localeCompare(a.payment_date))
-  }, [payments, bookings, customers])
+  }, [payments, bookings])
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return enriched
     return enriched.filter((p) =>
-      [p.customer?.full_name, p.booking?.event_type, p.method, p.notes]
+      [p.booking?.customer_name, p.booking?.event_type, p.method, p.notes]
         .filter(Boolean)
         .join(' ')
         .toLowerCase()
@@ -142,7 +141,7 @@ export default function PaymentsView() {
                 {filtered.map((p) => (
                   <tr key={p.id} className="border-b border-slate-50 hover:bg-slate-50/60">
                     <td className="px-4 py-3 whitespace-nowrap text-slate-700">{formatDate(p.payment_date)}</td>
-                    <td className="px-4 py-3 font-medium text-slate-800">{p.customer?.full_name ?? '—'}</td>
+                    <td className="px-4 py-3 font-medium text-slate-800">{p.booking?.customer_name || '—'}</td>
                     <td className="px-4 py-3 text-slate-600">
                       {p.booking ? `${t('event.' + p.booking.event_type)} · ${formatDate(p.booking.event_date)}` : '—'}
                     </td>

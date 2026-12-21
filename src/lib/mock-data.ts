@@ -191,7 +191,8 @@ export const mockBookings: Booking[] = [
   {
     id: 'bk_1',
     hall_id: 'hall_4',
-    customer_id: 'cust_5',
+    customer_name: 'Fatima Noor',
+    customer_phone: '+92 302 5566778',
     event_type: 'Wedding',
     event_date: '2026-11-04',
     start_time: '18:00',
@@ -205,7 +206,8 @@ export const mockBookings: Booking[] = [
   {
     id: 'bk_2',
     hall_id: 'hall_2',
-    customer_id: 'cust_6',
+    customer_name: 'Bilal Sheikh',
+    customer_phone: '+92 311 9988776',
     event_type: 'Meeting',
     event_date: '2026-11-10',
     start_time: '10:00',
@@ -219,7 +221,8 @@ export const mockBookings: Booking[] = [
   {
     id: 'bk_3',
     hall_id: 'hall_1',
-    customer_id: 'cust_3',
+    customer_name: 'Sara Ahmed',
+    customer_phone: '+92 333 4567890',
     event_type: 'Engagement',
     event_date: '2026-11-13',
     start_time: '19:00',
@@ -233,7 +236,8 @@ export const mockBookings: Booking[] = [
   {
     id: 'bk_4',
     hall_id: 'hall_4',
-    customer_id: 'cust_3',
+    customer_name: 'Sara Ahmed',
+    customer_phone: '+92 333 4567890',
     event_type: 'Birthday',
     event_date: '2026-11-14',
     start_time: '17:00',
@@ -247,7 +251,8 @@ export const mockBookings: Booking[] = [
   {
     id: 'bk_5',
     hall_id: 'hall_3',
-    customer_id: 'cust_4',
+    customer_name: 'Hassan Raza',
+    customer_phone: '+92 345 1122334',
     event_type: 'Conference',
     event_date: '2026-11-15',
     start_time: '09:00',
@@ -261,7 +266,8 @@ export const mockBookings: Booking[] = [
   {
     id: 'bk_6',
     hall_id: 'hall_1',
-    customer_id: 'cust_1',
+    customer_name: 'Ayesha Khan',
+    customer_phone: '+92 300 1234567',
     event_type: 'Wedding',
     event_date: '2026-11-19',
     start_time: '18:00',
@@ -275,7 +281,8 @@ export const mockBookings: Booking[] = [
   {
     id: 'bk_7',
     hall_id: 'hall_2',
-    customer_id: 'cust_2',
+    customer_name: 'Imran Ali',
+    customer_phone: '+92 321 9876543',
     event_type: 'Wedding',
     event_date: '2026-11-22',
     start_time: '19:00',
@@ -289,7 +296,8 @@ export const mockBookings: Booking[] = [
   {
     id: 'bk_8',
     hall_id: 'hall_4',
-    customer_id: 'cust_3',
+    customer_name: 'Sara Ahmed',
+    customer_phone: '+92 333 4567890',
     event_type: 'Birthday',
     event_date: '2026-11-25',
     start_time: '16:00',
@@ -303,7 +311,8 @@ export const mockBookings: Booking[] = [
   {
     id: 'bk_9',
     hall_id: 'hall_3',
-    customer_id: 'cust_4',
+    customer_name: 'Hassan Raza',
+    customer_phone: '+92 345 1122334',
     event_type: 'Conference',
     event_date: '2026-11-28',
     start_time: '10:00',
@@ -317,7 +326,8 @@ export const mockBookings: Booking[] = [
   {
     id: 'bk_10',
     hall_id: 'hall_1',
-    customer_id: 'cust_5',
+    customer_name: 'Fatima Noor',
+    customer_phone: '+92 302 5566778',
     event_type: 'Reception',
     event_date: '2026-11-08',
     start_time: '19:00',
@@ -331,7 +341,8 @@ export const mockBookings: Booking[] = [
   {
     id: 'bk_11',
     hall_id: 'hall_2',
-    customer_id: 'cust_6',
+    customer_name: 'Bilal Sheikh',
+    customer_phone: '+92 311 9988776',
     event_type: 'Mehndi',
     event_date: '2026-11-07',
     start_time: '18:00',
@@ -345,7 +356,8 @@ export const mockBookings: Booking[] = [
   {
     id: 'bk_12',
     hall_id: 'hall_3',
-    customer_id: 'cust_1',
+    customer_name: 'Ayesha Khan',
+    customer_phone: '+92 300 1234567',
     event_type: 'Wedding',
     event_date: '2026-11-22',
     start_time: '18:00',
@@ -359,7 +371,8 @@ export const mockBookings: Booking[] = [
   {
     id: 'bk_13',
     hall_id: 'hall_4',
-    customer_id: 'cust_2',
+    customer_name: 'Imran Ali',
+    customer_phone: '+92 321 9876543',
     event_type: 'Meeting',
     event_date: '2026-11-17',
     start_time: '11:00',
@@ -373,7 +386,8 @@ export const mockBookings: Booking[] = [
   {
     id: 'bk_14',
     hall_id: 'hall_1',
-    customer_id: 'cust_4',
+    customer_name: 'Hassan Raza',
+    customer_phone: '+92 345 1122334',
     event_type: 'Wedding',
     event_date: '2026-11-29',
     start_time: '18:00',
@@ -387,7 +401,8 @@ export const mockBookings: Booking[] = [
   {
     id: 'bk_15',
     hall_id: 'hall_2',
-    customer_id: 'cust_3',
+    customer_name: 'Sara Ahmed',
+    customer_phone: '+92 333 4567890',
     event_type: 'Birthday',
     event_date: '2026-11-20',
     start_time: '17:00',
@@ -401,7 +416,8 @@ export const mockBookings: Booking[] = [
   {
     id: 'bk_16',
     hall_id: 'hall_5',
-    customer_id: 'cust_7',
+    customer_name: 'Zainab Malik',
+    customer_phone: '+92 313 4455667',
     event_type: 'Reception',
     event_date: '2026-12-02',
     start_time: '19:00',
@@ -415,7 +431,8 @@ export const mockBookings: Booking[] = [
   {
     id: 'bk_17',
     hall_id: 'hall_6',
-    customer_id: 'cust_8',
+    customer_name: 'Usman Tariq',
+    customer_phone: '+92 322 7788990',
     event_type: 'Meeting',
     event_date: '2026-12-05',
     start_time: '11:00',
@@ -429,7 +446,8 @@ export const mockBookings: Booking[] = [
   {
     id: 'bk_18',
     hall_id: 'hall_5',
-    customer_id: 'cust_1',
+    customer_name: 'Ayesha Khan',
+    customer_phone: '+92 300 1234567',
     event_type: 'Engagement',
     event_date: '2026-12-08',
     start_time: '18:30',
@@ -443,7 +461,8 @@ export const mockBookings: Booking[] = [
   {
     id: 'bk_19',
     hall_id: 'hall_6',
-    customer_id: 'cust_2',
+    customer_name: 'Imran Ali',
+    customer_phone: '+92 321 9876543',
     event_type: 'Birthday',
     event_date: '2026-12-11',
     start_time: '16:00',
@@ -457,7 +476,8 @@ export const mockBookings: Booking[] = [
   {
     id: 'bk_20',
     hall_id: 'hall_1',
-    customer_id: 'cust_8',
+    customer_name: 'Usman Tariq',
+    customer_phone: '+92 322 7788990',
     event_type: 'Conference',
     event_date: '2026-12-15',
     start_time: '09:00',

@@ -8,12 +8,11 @@ import { Button, Input } from '@/components/ui/field'
 import { useToast } from '@/components/ui/toast'
 import { useHallData } from '@/lib/store'
 import type { Customer } from '@/lib/types'
-import { formatCurrency } from '@/lib/utils'
 import { useTranslationCtx } from '@/lib/i18n'
 import { canManageCustomers } from '@/lib/permissions'
 
 export default function CustomersView() {
-  const { customers, bookings, settings, deleteCustomer, role } = useHallData()
+  const { customers, deleteCustomer, role } = useHallData()
   const canManage = canManageCustomers(role)
   const toast = useToast()
   const { t } = useTranslationCtx()
@@ -26,17 +25,12 @@ export default function CustomersView() {
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase()
     return customers
-      .map((c) => {
-        const cb = bookings.filter((b) => b.customer_id === c.id)
-        const value = cb.reduce((s, b) => s + b.total_amount, 0)
-        return { ...c, bookingCount: cb.length, value }
-      })
       .filter((c) => {
         if (!q) return true
         return [c.full_name, c.phone, c.email, c.address].filter(Boolean).join(' ').toLowerCase().includes(q)
       })
       .sort((a, b) => a.full_name.localeCompare(b.full_name))
-  }, [customers, bookings, search])
+  }, [customers, search])
 
   function openNew() {
     if (!canManage) return
@@ -102,14 +96,12 @@ export default function CustomersView() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm min-w-[760px]">
+            <table className="w-full text-sm min-w-[600px]">
               <thead>
                 <tr className="text-left text-slate-500 border-b border-slate-100 bg-slate-50/60">
                   <th className="px-4 py-3 font-medium">{t('customers.customer')}</th>
                   <th className="px-4 py-3 font-medium">{t('customers.contact')}</th>
                   <th className="px-4 py-3 font-medium">{t('customers.address')}</th>
-                  <th className="px-4 py-3 font-medium">{t('customers.bookings')}</th>
-                  <th className="px-4 py-3 font-medium">{t('customers.totalValue')}</th>
                   {canManage && <th className="px-4 py-3 font-medium text-right">{t('bookings.actions')}</th>}
                 </tr>
               </thead>
@@ -146,12 +138,6 @@ export default function CustomersView() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-slate-500 text-xs max-w-[180px] truncate">{c.address ?? '—'}</td>
-                    <td className="px-4 py-3">
-                      <span className="text-xs font-medium bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
-                        {c.bookingCount}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-slate-700 whitespace-nowrap">{formatCurrency(c.value, settings.currency)}</td>
                     {canManage && (
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1">

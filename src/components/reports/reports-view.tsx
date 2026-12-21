@@ -24,7 +24,7 @@ const MONTH_KEYS = [
 ]
 
 export default function ReportsView() {
-  const { bookings, payments, customers, halls, settings } = useHallData()
+  const { bookings, payments, halls, settings } = useHallData()
   const { t } = useTranslationCtx()
   const [from, setFrom] = useState(firstOfMonth())
   const [to, setTo] = useState(lastOfMonth())
@@ -134,7 +134,7 @@ export default function ReportsView() {
         .sort((a, b) => a.event_date.localeCompare(b.event_date))
         .map((b) => [
           b.event_date,
-          customers.find((c) => c.id === b.customer_id)?.full_name ?? '',
+          b.customer_name,
           b.event_type,
           halls.find((h) => h.id === b.hall_id)?.name ?? '',
           b.status,
@@ -357,7 +357,7 @@ export default function ReportsView() {
                     <tr key={b.id} className="border-b border-slate-50">
                       <td className="px-4 py-3 text-slate-700 whitespace-nowrap">{formatDate(b.event_date)}</td>
                       <td className="px-4 py-3 text-slate-800">
-                        {customers.find((c) => c.id === b.customer_id)?.full_name ?? '—'}
+                        {b.customer_name || '—'}
                       </td>
                       <td className="px-4 py-3">
                         <span className={cn('text-[11px] px-2 py-0.5 rounded-full', eventColor(b.event_type))}>

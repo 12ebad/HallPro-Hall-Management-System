@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CalendarDays, LayoutDashboard, Settings, Tag, Users, Wallet } from 'lucide-react'
+import { Building2, CalendarDays, LayoutDashboard, Settings, Tag, Users, Wallet } from 'lucide-react'
 import { useTranslationCtx } from '@/lib/i18n'
 import { useHallData } from '@/lib/store'
 import { canAccessPath } from '@/lib/permissions'
@@ -12,6 +12,7 @@ const nav = [
   { href: '/bookings', labelKey: 'nav.bookings', icon: CalendarDays },
   { href: '/customers', labelKey: 'nav.customers', icon: Users },
   { href: '/payments', labelKey: 'nav.payments', icon: Wallet },
+  { href: '/halls', labelKey: 'nav.halls', icon: Building2 },
   { href: '/pricing', labelKey: 'nav.pricing', icon: Tag },
   { href: '/settings', labelKey: 'nav.settings', icon: Settings },
 ]

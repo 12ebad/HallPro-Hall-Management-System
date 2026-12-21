@@ -10,20 +10,19 @@ import { loadPreferences } from '@/lib/preferences'
 import { useTranslationCtx } from '@/lib/i18n'
 
 export default function PaymentForm({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { bookings, customers, payments, settings, addPayment } = useHallData()
+  const { bookings, payments, settings, addPayment } = useHallData()
   const { t } = useTranslationCtx()
 
   const options = useMemo(() => {
     return bookings
       .filter((b) => b.status !== 'Cancelled')
       .map((b) => {
-        const customer = customers.find((c) => c.id === b.customer_id)
         const paid = payments.filter((p) => p.booking_id === b.id).reduce((s, p) => s + p.amount, 0)
-        return { ...b, customer, paid, balance: b.total_amount - paid }
+        return { ...b, paid, balance: b.total_amount - paid }
       })
       .filter((b) => b.balance > 0)
       .sort((a, b) => a.event_date.localeCompare(b.event_date))
-  }, [bookings, customers, payments])
+  }, [bookings, payments])
 
   const [bookingId, setBookingId] = useState(options[0]?.id ?? '')
   const [amount, setAmount] = useState(String(options[0]?.balance ?? ''))
@@ -96,7 +95,7 @@ export default function PaymentForm({ open, onClose }: { open: boolean; onClose:
             {options.length === 0 && <option value="">{t('payment.form.noBookings')}</option>}
             {options.map((o) => (
               <option key={o.id} value={o.id}>
-                {o.customer?.full_name ?? t('bookings.customer')} · {t('event.' + o.event_type)} · {o.event_date}
+                {o.customer_name || t('bookings.customer')} · {t('event.' + o.event_type)} · {o.event_date}
               </option>
             ))}
           </Select>

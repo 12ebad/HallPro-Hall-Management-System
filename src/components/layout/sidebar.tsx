@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   LayoutDashboard,
+  Building2,
   CalendarDays,
   Users,
   Wallet,
@@ -25,6 +26,7 @@ const nav = [
   { href: '/bookings', labelKey: 'nav.bookings', icon: CalendarDays },
   { href: '/customers', labelKey: 'nav.customers', icon: Users },
   { href: '/payments', labelKey: 'nav.payments', icon: Wallet },
+  { href: '/halls', labelKey: 'nav.halls', icon: Building2 },
   { href: '/pricing', labelKey: 'nav.pricing', icon: Tag },
   { href: '/reports', labelKey: 'nav.reports', icon: BarChart3 },
   { href: '/settings', labelKey: 'nav.settings', icon: Settings },
