@@ -25,6 +25,19 @@ function Shell({
   const [sidebarOpen, setSidebarOpen] = useState(true)
 
   useEffect(() => {
+    // Initialize dark mode from localStorage on app mount
+    const stored = localStorage.getItem('hallpro_preferences_v1')
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored)
+        if (typeof parsed.darkMode === 'boolean') {
+          document.documentElement.classList.toggle('dark', parsed.darkMode)
+        }
+      } catch {
+        // ignore parse errors
+      }
+    }
+
     const syncProfile = () => setProfile(loadProfile())
     syncProfile()
     window.addEventListener(PROFILE_UPDATED_EVENT, syncProfile)
@@ -36,7 +49,7 @@ function Shell({
   }, [])
 
   return (
-    <div className="min-h-screen flex bg-[#F6F7FB]">
+    <div className="min-h-screen flex bg-[#F6F7FB] dark:bg-[#0B1020]">
       {sidebarOpen && <Sidebar profileName={profile.name} photo={profile.photo} role={role} />}
       <div className="flex-1 min-w-0 flex flex-col">
         <Topbar
