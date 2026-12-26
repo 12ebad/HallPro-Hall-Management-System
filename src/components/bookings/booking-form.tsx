@@ -5,11 +5,28 @@ import Modal from '@/components/ui/modal'
 import { Button, Input, Label, Select, Textarea } from '@/components/ui/field'
 import { useHallData } from '@/lib/store'
 import { BOOKING_STATUSES, EVENT_TYPES, type Booking, type BookingStatus, type EventType } from '@/lib/types'
-import { formatCurrency, playBeepSound, todayISO } from '@/lib/utils'
+import { cn, formatCurrency, playBeepSound, todayISO } from '@/lib/utils'
 import { loadPreferences } from '@/lib/preferences'
 import { calculatePrice } from '@/lib/pricing'
 import { loadPrinterSettings, printBookingReceipt } from '@/lib/printer'
 import { useTranslationCtx } from '@/lib/i18n'
+
+function timeOfDayBadge(time: string | undefined) {
+  if (!time) return null
+  const [h, m] = time.split(':').map(Number)
+  const minutes = h * 60 + m
+
+  if (minutes >= 5 * 60 && minutes < 12 * 60) {
+    return { label: '🌅 Morning', color: 'bg-orange-100 text-orange-700 border-orange-200' }
+  }
+  if (minutes >= 12 * 60 && minutes < 17 * 60) {
+    return { label: '☀️ Day', color: 'bg-yellow-100 text-yellow-700 border-yellow-200' }
+  }
+  if (minutes >= 17 * 60 && minutes < 20 * 60) {
+    return { label: '🌇 Evening', color: 'bg-rose-100 text-rose-700 border-rose-200' }
+  }
+  return { label: '🌙 Night', color: 'bg-indigo-900 text-white border-indigo-800' }
+}
 
 export default function BookingForm({
   open,
@@ -50,6 +67,9 @@ export default function BookingForm({
   const [notes, setNotes] = useState(initial?.notes ?? '')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+
+  const startBadge = timeOfDayBadge(startTime)
+  const endBadge = timeOfDayBadge(endTime)
 
   const selectedHall = halls.find((h) => h.id === hallId) ?? null
   const pricing = useMemo(() => {
@@ -223,13 +243,33 @@ export default function BookingForm({
               <Label>{t('booking.form.eventDate')}</Label>
               <Input type="date" value={eventDate} onChange={(e) => onDateChange(e.target.value)} />
             </div>
-            <div>
+            <div className="relative">
               <Label>{t('booking.form.startTime')}</Label>
-              <Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+              <Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="pr-12" />
+              {startBadge && (
+                <span
+                  className={cn(
+                    'absolute right-3 top-1/2 -translate-y-1/2 z-10 text-[10px] font-medium border rounded-full px-2.5 py-0.5 whitespace-nowrap select-none pointer-events-none',
+                    startBadge.color
+                  )}
+                >
+                  {startBadge.label}
+                </span>
+              )}
             </div>
-            <div>
+            <div className="relative">
               <Label>{t('booking.form.endTime')}</Label>
-              <Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+              <Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="pr-12" />
+              {endBadge && (
+                <span
+                  className={cn(
+                    'absolute right-3 top-1/2 -translate-y-1/2 z-10 text-[10px] font-medium border rounded-full px-2.5 py-0.5 whitespace-nowrap select-none pointer-events-none',
+                    endBadge.color
+                  )}
+                >
+                  {endBadge.label}
+                </span>
+              )}
             </div>
         </div>
 
