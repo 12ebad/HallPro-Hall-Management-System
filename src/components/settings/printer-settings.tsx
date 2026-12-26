@@ -34,7 +34,7 @@ function Toggle({
       onClick={() => onChange(!checked)}
       className={cn(
         'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2',
-        checked ? 'bg-[#6D28D9]' : 'bg-slate-300'
+        checked ? 'bg-[#6D28D9]' : 'bg-slate-300 dark:bg-slate-600'
       )}
     >
       <span

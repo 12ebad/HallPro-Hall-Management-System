@@ -89,5 +89,7 @@ export function savePreferences(preferences: AppPreferences): void {
 
 export function applyDarkMode(enabled: boolean): void {
   if (typeof document === 'undefined') return
-  document.documentElement.classList.toggle('dark', enabled)
+  const root = document.documentElement
+  root.classList.toggle('dark', enabled)
+  root.style.colorScheme = enabled ? 'dark' : 'light'
 }

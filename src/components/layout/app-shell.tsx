@@ -5,7 +5,9 @@ import MobileNav from '@/components/layout/mobile-nav'
 import Sidebar from '@/components/layout/sidebar'
 import Topbar from '@/components/layout/topbar'
 import {
+  applyDarkMode,
   defaultProfile,
+  loadPreferences,
   loadProfile,
   PROFILE_UPDATED_EVENT,
   type ProfileSettings,
@@ -25,26 +27,17 @@ function Shell({
   const [sidebarOpen, setSidebarOpen] = useState(true)
 
   useEffect(() => {
-    // Initialize dark mode from localStorage on app mount
-    const stored = localStorage.getItem('hallpro_preferences_v1')
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored)
-        if (typeof parsed.darkMode === 'boolean') {
-          document.documentElement.classList.toggle('dark', parsed.darkMode)
-        }
-      } catch {
-        // ignore parse errors
-      }
-    }
-
     const syncProfile = () => setProfile(loadProfile())
+    const syncTheme = () => applyDarkMode(loadPreferences().darkMode)
     syncProfile()
+    syncTheme()
     window.addEventListener(PROFILE_UPDATED_EVENT, syncProfile)
     window.addEventListener('storage', syncProfile)
+    window.addEventListener('storage', syncTheme)
     return () => {
       window.removeEventListener(PROFILE_UPDATED_EVENT, syncProfile)
       window.removeEventListener('storage', syncProfile)
+      window.removeEventListener('storage', syncTheme)
     }
   }, [])
 

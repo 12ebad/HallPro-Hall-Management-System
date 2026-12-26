@@ -20,7 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){try{var p=JSON.parse(localStorage.getItem('hallpro_preferences_v1')||'{}');if(p&&p.darkMode){document.documentElement.classList.add('dark')}}catch(e){}})();",
+              "(function(){try{var p=JSON.parse(localStorage.getItem('hallpro_preferences_v1')||'{}');var d=!!(p&&p.darkMode);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light'}catch(e){}})();",
           }}
         />
         <LanguageProvider>{children}</LanguageProvider>

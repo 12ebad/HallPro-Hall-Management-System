@@ -138,12 +138,10 @@ export default function SettingsView() {
   }, [])
 
   function updatePreference<K extends keyof AppPreferences>(key: K, value: AppPreferences[K]) {
-    setPreferences(() => {
-      const next = { ...loadPreferences(), [key]: value }
-      savePreferences(next)
-      if (key === 'darkMode') applyDarkMode(next.darkMode)
-      return next
-    })
+    const next = { ...loadPreferences(), [key]: value }
+    setPreferences(next)
+    savePreferences(next)
+    if (key === 'darkMode') applyDarkMode(next.darkMode)
   }
 
   function startEditing() {

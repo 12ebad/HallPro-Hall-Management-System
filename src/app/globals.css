@@ -5,6 +5,11 @@
 :root {
   --foreground: #111827;
   --background: #f6f7fb;
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
 }
 
 body {
@@ -68,6 +73,63 @@ body {
 .dark .border-\[\#ECEEF5\],
 .dark .border-\[\#F0F1F6\] { border-color: #1f2937; }
 .dark .rounded-2xl.bg-white { border-color: #1f2937; }
+
+/* Dark mode coverage for hardcoded accent / pastel colors used in the UI. */
+.dark .bg-\[\#EDE9FE\] { background-color: rgba(124, 92, 255, 0.18); }
+.dark .bg-\[\#F1EBFF\] { background-color: rgba(124, 92, 255, 0.16); }
+.dark .bg-\[\#DCFCE7\] { background-color: rgba(34, 197, 94, 0.16); }
+.dark .bg-\[\#FFEDD5\] { background-color: rgba(249, 115, 22, 0.16); }
+.dark .bg-\[\#E0F2FE\] { background-color: rgba(14, 165, 233, 0.16); }
+.dark .bg-\[\#E8F8EF\] { background-color: rgba(16, 185, 129, 0.14); }
+.dark .bg-\[\#FFF2E1\] { background-color: rgba(245, 158, 11, 0.14); }
+.dark .bg-\[\#FBFAFF\] { background-color: #111827; }
+
+.dark .bg-violet-50 { background-color: rgba(124, 92, 255, 0.14); }
+.dark .bg-violet-100 { background-color: rgba(124, 92, 255, 0.2); }
+.dark .bg-indigo-100 { background-color: rgba(99, 102, 241, 0.2); }
+.dark .bg-pink-100 { background-color: rgba(236, 72, 153, 0.2); }
+.dark .bg-orange-100 { background-color: rgba(249, 115, 22, 0.2); }
+.dark .bg-sky-100 { background-color: rgba(14, 165, 233, 0.2); }
+.dark .bg-brand-50\/60 { background-color: rgba(124, 92, 255, 0.14); }
+.dark .bg-slate-50\/70 { background-color: rgba(15, 23, 42, 0.7); }
+.dark .bg-slate-50\/50 { background-color: rgba(15, 23, 42, 0.5); }
+.dark .bg-white\/75 { background-color: rgba(17, 24, 39, 0.75); }
+.dark .bg-slate-300 { background-color: #475569; }
+
+.dark .border-\[\#E4D9FF\] { border-color: rgba(124, 92, 255, 0.35); }
+.dark .border-\[\#D4F0E0\] { border-color: rgba(16, 185, 129, 0.3); }
+.dark .border-\[\#FBE3C4\] { border-color: rgba(245, 158, 11, 0.3); }
+.dark .border-\[\#C4B5FD\] { border-color: rgba(124, 92, 255, 0.6); }
+.dark .border-violet-100 { border-color: rgba(124, 92, 255, 0.3); }
+.dark .border-violet-200 { border-color: rgba(124, 92, 255, 0.4); }
+.dark .border-slate-300 { border-color: #475569; }
+.dark .border-slate-200\/70 { border-color: rgba(51, 65, 85, 0.7); }
+
+.dark .text-\[\#6D28D9\] { color: #a78bfa; }
+.dark .text-\[\#5B21B6\] { color: #c4b5fd; }
+.dark .text-\[\#8B7BC7\] { color: #a5b4fc; }
+.dark .text-\[\#6B5AA6\] { color: #c4b5fd; }
+.dark .text-\[\#2D1B5E\] { color: #ede9fe; }
+.dark .text-\[\#4C8A69\] { color: #6ee7b7; }
+.dark .text-\[\#123D2A\] { color: #d1fae5; }
+.dark .text-\[\#A9783B\] { color: #fcd34d; }
+.dark .text-\[\#5A3510\] { color: #fef3c7; }
+.dark .text-\[\#15803D\] { color: #86efac; }
+.dark .text-\[\#C2410C\] { color: #fdba74; }
+.dark .text-\[\#0369A1\] { color: #7dd3fc; }
+.dark .text-\[\#16A34A\] { color: #4ade80; }
+.dark .text-\[\#0F9D6B\] { color: #34d399; }
+.dark .text-\[\#F59E0B\] { color: #fbbf24; }
+.dark .text-violet-700 { color: #c4b5fd; }
+.dark .text-indigo-700 { color: #c7d2fe; }
+.dark .text-pink-700 { color: #fbcfe8; }
+.dark .text-orange-700 { color: #fdba74; }
+.dark .text-sky-700 { color: #7dd3fc; }
+
+.dark .hover\:text-\[\#6D28D9\]:hover { color: #a78bfa; }
+.dark .hover\:text-\[\#5B21B6\]:hover { color: #c4b5fd; }
+.dark .hover\:bg-violet-50:hover { background-color: rgba(124, 92, 255, 0.14); }
+.dark .hover\:border-violet-200:hover { border-color: rgba(124, 92, 255, 0.4); }
 
 .dark .text-slate-900 { color: #f8fafc; }
 .dark .text-slate-800 { color: #e2e8f0; }
