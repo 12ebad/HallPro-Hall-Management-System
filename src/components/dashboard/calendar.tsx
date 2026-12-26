@@ -152,7 +152,9 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
           pillClass[kind]
         )}
       >
-        {compact ? `${label} · ${b.customer_name || t('calendar.customerLabel')}` : label}
+        {compact
+          ? `${b.customer_name || t('calendar.customerLabel')}`
+          : label}
       </button>
     )
   }
@@ -270,14 +272,15 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
                   key={key}
                   onClick={() => setSelectedKey(key)}
                   className={cn(
-                    'min-h-[110px] cursor-pointer rounded-lg border p-1 text-left align-top transition sm:min-h-[140px] sm:rounded-xl sm:p-2',
+                    'min-h-[80px] cursor-pointer rounded-lg border p-1 text-left align-top transition',
                     inMonth
                       ? 'border-[#F0F1F6] bg-white hover:border-violet-200 hover:bg-[#FBFAFF]'
                       : 'border-transparent bg-transparent opacity-50',
+                    isToday && 'bg-blue-50 border-blue-200',
                     selected && inMonth && 'border-[#C4B5FD] bg-[#FAF8FF]'
                   )}
                 >
-                  <div className="mb-1 flex items-center justify-between">
+                  <div className="flex items-start gap-1 mb-1">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -286,23 +289,22 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
                       }}
                       title={`${formatDate(d)} — ${dayBookings.length} ${t('calendar.bookingsOnDate')}`}
                       className={cn(
-                        'flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-violet-300 sm:h-7 sm:w-7 sm:text-xs',
+                        'flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold outline-none transition sm:h-6 sm:w-6 sm:text-xs',
                         selected
                           ? 'bg-[#6D28D9] text-white shadow-sm shadow-violet-600/30'
                           : isToday
-                            ? 'text-[#6D28D9]'
+                            ? 'text-blue-600 bg-blue-100'
                             : 'text-slate-900'
                       )}
                     >
                       {d.getDate()}
                     </button>
                   </div>
-                  <div className="space-y-1">
-                    {dayBookings.slice(0, 3).map((b) => renderPill(b))}
-                    {dayBookings.length > 3 && (
-                      <div className="truncate pl-0.5 text-[9px] font-medium text-slate-400 sm:pl-1 sm:text-[10px]">
+                  <div className="space-y-0.5">
+                    {dayBookings.slice(0, 2).map((b) => renderPill(b, true))}
+                    {dayBookings.length > 2 && (
+                      <div className="truncate pl-0.5 text-[9px] font-medium text-slate-400">
                         +{dayBookings.length - 2}
-                        <span className="hidden sm:inline"> {t('calendar.more')}</span>
                       </div>
                     )}
                   </div>
