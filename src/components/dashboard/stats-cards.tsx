@@ -63,7 +63,7 @@ function StatsCards({
   const { t } = useTranslationCtx()
 
   return (
-    <div className="grid grid-cols-1 gap-2 sm:gap-3 xl:gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
       {stats.map((s) => {
         const tone = tones[s.icon]
         const Icon = tone.Icon
