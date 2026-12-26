@@ -1,7 +1,7 @@
 import AuthShell from '@/components/auth/auth-shell'
 import LoginForm from '@/components/auth/login-form'
 
-export const metadata = { title: 'Sign in — HallPro' }
+export const metadata = { title: 'Galaxy Wedding Halls' }
 
 export default async function LoginPage({
   searchParams,

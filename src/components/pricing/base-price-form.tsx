@@ -30,6 +30,7 @@ export default function BasePriceForm({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (saving) return
     setError('')
     const value = Number(price)
     if (!Number.isFinite(value) || value < 0) return setError(t('pricing.form.errors.price'))

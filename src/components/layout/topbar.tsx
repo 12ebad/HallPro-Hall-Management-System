@@ -9,41 +9,28 @@ import {
   Globe,
   ChevronDown,
   X,
-  LayoutDashboard,
-  CalendarDays,
-  Users,
-  Wallet,
-  BarChart3,
-  Settings,
-  Tag,
   LogOut,
   Loader2,
   User,
+  Bell,
+  Settings as SettingsIcon,
 } from 'lucide-react'
-import Logo from '@/components/ui/logo'
+import BrandLogo from '@/components/layout/brand-logo'
+import { navItems } from '@/components/layout/nav-items'
 import { useTranslationCtx } from '@/lib/i18n'
-import { useHallData } from '@/lib/store'
 import { canAccessPath } from '@/lib/permissions'
-
-const nav = [
-  { href: '/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
-  { href: '/bookings', labelKey: 'nav.bookings', icon: CalendarDays },
-  { href: '/customers', labelKey: 'nav.customers', icon: Users },
-  { href: '/payments', labelKey: 'nav.payments', icon: Wallet },
-  { href: '/pricing', labelKey: 'nav.pricing', icon: Tag },
-  { href: '/reports', labelKey: 'nav.reports', icon: BarChart3 },
-  { href: '/settings', labelKey: 'nav.settings', icon: Settings },
-]
+import type { UserRole } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return 'AD'
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
-  return (parts[0][0] + parts[1][0]).toUpperCase()
+  if (parts.length === 0) return 'A'
+  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase()
+  return parts[0].slice(0, 1).toUpperCase()
 }
 
 function displayName(email: string | null): string {
-  if (!email) return 'Administrator'
+  if (!email) return 'Admin'
   const name = email.split('@')[0].replace(/[._-]+/g, ' ').trim()
   return name
     .split(/\s+/)
@@ -53,15 +40,17 @@ function displayName(email: string | null): string {
 }
 
 export default function Topbar({
-  businessName,
   userEmail,
   profileName,
   photo,
+  role,
+  onToggleSidebar,
 }: {
-  businessName: string
   userEmail: string | null
   profileName?: string
   photo?: string
+  role: UserRole
+  onToggleSidebar?: () => void
 }) {
   const { t, language, setLanguage } = useTranslationCtx()
   const pathname = usePathname()
@@ -70,11 +59,10 @@ export default function Topbar({
   const [profileOpen, setProfileOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
-  const { role } = useHallData()
-  const visibleNav = nav.filter((n) => canAccessPath(role, n.href))
   const profileRef = useRef<HTMLDivElement>(null)
-  const name = profileName?.trim() || (userEmail ? displayName(userEmail) : t('common.administrator'))
-  const avatarInitials = initials(name)
+  const visibleNav = navItems.filter((n) => canAccessPath(role, n.href))
+  const name = profileName?.trim() || (userEmail ? displayName(userEmail) : 'Admin')
+  const avatarInitial = initials(name)
 
   useEffect(() => {
     setProfileOpen(false)
@@ -104,6 +92,14 @@ export default function Topbar({
     router.push(q ? `/bookings?q=${encodeURIComponent(q)}` : '/bookings')
   }
 
+  function handleMenuClick() {
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setOpen(true)
+    } else {
+      onToggleSidebar?.()
+    }
+  }
+
   async function logout() {
     setLoggingOut(true)
     try {
@@ -119,88 +115,95 @@ export default function Topbar({
 
   return (
     <>
-      <header className="sticky top-0 z-30 bg-white/80 backdrop-blur border-b border-slate-200 dark:border-slate-700 dark:bg-slate-900/80 overflow-visible">
-        <div className="h-16 px-4 md:px-6 flex items-center gap-3">
+      <header className="sticky top-0 z-30 border-b border-[#ECEEF5] bg-white">
+        <div className="flex h-16 items-center gap-2.5 px-3.5 sm:gap-3 sm:px-4 md:h-[72px] md:px-6">
           <button
-            onClick={() => setOpen(true)}
-            className="md:hidden p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+            type="button"
+            onClick={handleMenuClick}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-600 transition hover:bg-[#F6F7FB]"
             aria-label={t('common.openMenu')}
           >
-            <Menu size={20} />
+            <Menu size={21} />
           </button>
 
-          <form onSubmit={submitSearch} className="flex-1 min-w-0 max-w-xl">
-            <div className="relative">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <form onSubmit={submitSearch} className="min-w-0 flex-1 max-w-xl">
+            <div className="relative min-w-0">
+              <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder={t('bookings.searchPlaceholder')}
+                placeholder="Search bookings, customers..."
                 aria-label={t('common.search')}
-                className="w-full pl-9 pr-3 py-2.5 text-sm bg-slate-100/80 border border-transparent rounded-xl focus:bg-white focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-200 dark:bg-slate-800 dark:text-slate-200 dark:focus:bg-slate-700"
+                className="w-full min-w-0 rounded-xl border border-transparent bg-[#F6F7FB] py-2 pl-9 pr-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:border-violet-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-100 sm:py-2.5 sm:pl-10 sm:pr-3"
               />
             </div>
           </form>
 
-          <div className="ml-auto flex items-center gap-2 md:gap-3">
-            {!userEmail && (
-              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-900/30 dark:text-brand-300">
-                {t('common.demoData')}
-              </span>
-            )}
+          <div className="ml-auto flex items-center gap-1.5 md:gap-2.5">
             <button
+              type="button"
               onClick={() => setLanguage(language === 'en' ? 'ur' : 'en')}
-              className="relative p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5"
+              className="hidden sm:flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-slate-500 transition hover:bg-[#F6F7FB]"
               aria-label={t('settings.language')}
               title={t('settings.language')}
             >
-              <Globe size={16} />
-              <span className="text-[10px] font-medium">{language.toUpperCase()}</span>
+              <Globe size={17} />
+              <span className="text-[10px] font-semibold">{language.toUpperCase()}</span>
             </button>
-            <div ref={profileRef} className="relative flex items-center pl-2 md:pl-3 md:border-l md:border-slate-200 dark:border-slate-700 mr-1 sm:mr-2">
+
+            <button
+              type="button"
+              className="relative flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition hover:bg-[#F6F7FB]"
+              aria-label="Notifications"
+              title="Notifications"
+            >
+              <Bell size={19} />
+              <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white" />
+            </button>
+
+            <div ref={profileRef} className="relative flex items-center">
               <button
                 type="button"
                 onClick={() => setProfileOpen((v) => !v)}
                 aria-haspopup="menu"
                 aria-expanded={profileOpen}
                 aria-label={t('settings.myProfile')}
-                className="flex items-center gap-2.5 rounded-xl py-1 pl-1 pr-1.5 transition hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                className="flex items-center gap-2.5 rounded-xl py-1 pl-1 pr-1.5 transition hover:bg-[#F6F7FB] focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
               >
                 {photo ? (
-                  <img
-                    src={photo}
-                    alt={name}
-                    className="h-9 w-9 rounded-full object-cover border border-white dark:border-transparent"
-                  />
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={photo} alt={name} className="h-9 w-9 rounded-full object-cover" />
                 ) : (
-                  <div className="h-9 w-9 rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-white flex items-center justify-center text-sm font-semibold shadow-sm shadow-brand-600/30">
-                    {avatarInitials}
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#6D28D9] text-sm font-bold text-white shadow-[0_8px_18px_-10px_rgba(109,40,217,0.9)]">
+                    {avatarInitial}
                   </div>
                 )}
-                <div className="hidden sm:block leading-tight text-left">
-                  <div className="text-sm font-medium text-slate-900 dark:text-slate-100 max-w-[160px] truncate">
+                <div className="hidden sm:block text-left leading-tight">
+                  <div className="max-w-[110px] truncate text-[13px] font-semibold text-slate-800">
                     {name}
                   </div>
-                  <div className="text-[11px] text-slate-400 dark:text-slate-500">
-                    {userEmail ? t('roles.' + role) : t('common.demoMode')}
-                  </div>
+                  <div className="text-[10.5px] text-slate-400">Admin</div>
                 </div>
                 <ChevronDown
-                  size={16}
-                  className={`hidden sm:block text-slate-400 dark:text-slate-500 transition-transform ${profileOpen ? 'rotate-180' : ''}`}
+                  size={15}
+                  className={cn('hidden sm:block text-slate-400 transition-transform', profileOpen && 'rotate-180')}
                 />
               </button>
 
               {profileOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg shadow-slate-900/10 dark:border-slate-700 dark:bg-slate-800"
+                  className="absolute right-0 top-full z-50 mt-2 w-52 overflow-hidden rounded-2xl border border-slate-100 bg-white py-1.5 shadow-soft"
                 >
+                  <div className="px-3.5 py-2 sm:hidden">
+                    <div className="text-sm font-semibold text-slate-800">{name}</div>
+                    <div className="text-xs text-slate-400">Admin</div>
+                  </div>
                   <Link
                     href="/settings#profile"
                     role="menuitem"
                     onClick={() => setProfileOpen(false)}
-                    className="flex items-center gap-2.5 px-3.5 py-2.5 text-sm text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                    className="flex items-center gap-2.5 px-3.5 py-2.5 text-sm text-slate-700 transition hover:bg-[#F6F7FB]"
                   >
                     <User size={16} />
                     {t('settings.myProfile')}
@@ -209,12 +212,12 @@ export default function Topbar({
                     href="/settings"
                     role="menuitem"
                     onClick={() => setProfileOpen(false)}
-                    className="flex items-center gap-2.5 px-3.5 py-2.5 text-sm text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                    className="flex items-center gap-2.5 px-3.5 py-2.5 text-sm text-slate-700 transition hover:bg-[#F6F7FB]"
                   >
-                    <Settings size={16} />
+                    <SettingsIcon size={16} />
                     {t('nav.settings')}
                   </Link>
-                  <div className="my-1.5 border-t border-slate-100 dark:border-slate-700" />
+                  <div className="my-1.5 border-t border-slate-100" />
                   <button
                     type="button"
                     role="menuitem"
@@ -223,7 +226,7 @@ export default function Topbar({
                       void logout()
                     }}
                     disabled={loggingOut}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-sm text-rose-600 transition hover:bg-rose-50 disabled:opacity-60 dark:text-rose-400 dark:hover:bg-rose-950/30"
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-sm text-rose-600 transition hover:bg-rose-50 disabled:opacity-60"
                   >
                     {loggingOut ? <Loader2 size={16} className="animate-spin" /> : <LogOut size={16} />}
                     {t('nav.logout')}
@@ -237,29 +240,20 @@ export default function Topbar({
 
       {open && (
         <div className="fixed inset-0 z-50 md:hidden">
-          <div className="absolute inset-0 bg-slate-900/40" onClick={() => setOpen(false)} />
-          <div className="relative h-full w-72 max-w-[80%] bg-white text-slate-900 flex flex-col animate-fade-in dark:bg-slate-900 dark:text-slate-100">
-            <div className="px-6 py-6 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 shrink-0 drop-shadow-lg drop-shadow-brand-600/25">
-                  <Logo size={40} />
-                </div>
-                <div>
-                  <div className="text-base font-semibold leading-tight truncate max-w-[130px]">
-                    {businessName}
-                  </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">{t('app.tagline')}</div>
-                </div>
-              </div>
+          <div className="absolute inset-0 bg-[#0B1026]/50" onClick={() => setOpen(false)} />
+          <div className="relative flex h-full w-72 max-w-[82%] flex-col bg-[#0B1D3A] text-white animate-fade-in">
+            <div className="relative flex justify-center px-5 pb-2 pt-5">
+              <BrandLogo />
               <button
+                type="button"
                 onClick={() => setOpen(false)}
-                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-300 hover:bg-white/10"
                 aria-label={t('common.close')}
               >
                 <X size={18} />
               </button>
             </div>
-            <nav className="flex-1 px-3 py-4 space-y-1">
+            <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2">
               {visibleNav.map((n) => {
                 const Icon = n.icon
                 const active = pathname === n.href || pathname.startsWith(n.href + '/')
@@ -268,11 +262,12 @@ export default function Topbar({
                     key={n.href}
                     href={n.href}
                     onClick={() => setOpen(false)}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition ${
+                    className={cn(
+                      'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-medium transition',
                       active
-                        ? 'bg-brand-50 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/50 dark:hover:text-slate-100'
-                    }`}
+                        ? 'bg-[#6D28D9] text-white'
+                        : 'text-slate-400 hover:bg-white/[0.06] hover:text-white'
+                    )}
                   >
                     <Icon size={18} />
                     {t(n.labelKey)}
@@ -280,17 +275,17 @@ export default function Topbar({
                 )
               })}
             </nav>
-            <div className="px-3 py-3 border-t border-slate-200 dark:border-slate-700">
+            <div className="border-t border-white/10 p-3">
               <button
+                type="button"
                 onClick={logout}
                 disabled={loggingOut}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/50 dark:hover:text-slate-100 disabled:opacity-60"
+                className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm text-slate-300 transition hover:bg-white/10 disabled:opacity-60"
               >
-                {loggingOut ? <Loader2 size={18} className="animate-spin" /> : <LogOut size={18} />}
+                {loggingOut ? <Loader2 size={17} className="animate-spin" /> : <LogOut size={17} />}
                 {t('nav.logout')}
               </button>
             </div>
-            <div className="px-6 py-4 text-[10px] text-slate-400 dark:text-slate-500">{t('sidebar.bookManageCelebrate')}</div>
           </div>
         </div>
       )}

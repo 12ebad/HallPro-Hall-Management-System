@@ -3,36 +3,23 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
-import {
-  LayoutDashboard,
-  Building2,
-  CalendarDays,
-  Users,
-  Wallet,
-  BarChart3,
-  Settings,
-  LogOut,
-  Tag,
-  Loader2,
-} from 'lucide-react'
-import Logo from '@/components/ui/logo'
+import { LogOut, Loader2 } from 'lucide-react'
+import BrandLogo from '@/components/layout/brand-logo'
+import { navItems } from '@/components/layout/nav-items'
 import { useTranslationCtx } from '@/lib/i18n'
-import { useHallData } from '@/lib/store'
 import { canAccessPath } from '@/lib/permissions'
+import type { UserRole } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
-const nav = [
-  { href: '/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
-  { href: '/bookings', labelKey: 'nav.bookings', icon: CalendarDays },
-  { href: '/customers', labelKey: 'nav.customers', icon: Users },
-  { href: '/payments', labelKey: 'nav.payments', icon: Wallet },
-  { href: '/halls', labelKey: 'nav.halls', icon: Building2 },
-  { href: '/pricing', labelKey: 'nav.pricing', icon: Tag },
-  { href: '/reports', labelKey: 'nav.reports', icon: BarChart3 },
-  { href: '/settings', labelKey: 'nav.settings', icon: Settings },
-]
-
-export default function Sidebar({ businessName }: { businessName: string }) {
+export default function Sidebar({
+  profileName,
+  photo,
+  role,
+}: {
+  profileName?: string
+  photo?: string
+  role: UserRole
+}) {
   const { t } = useTranslationCtx()
   const pathname = usePathname()
   const router = useRouter()
@@ -40,8 +27,7 @@ export default function Sidebar({ businessName }: { businessName: string }) {
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null)
   const linkRefs = useRef<Array<HTMLAnchorElement | null>>([])
   const restoreFocusRef = useRef(false)
-  const { role } = useHallData()
-  const visibleNav = nav.filter((n) => canAccessPath(role, n.href))
+  const visibleNav = navItems.filter((n) => canAccessPath(role, n.href))
 
   const activeIndex = visibleNav.findIndex((n) => pathname === n.href || pathname.startsWith(n.href + '/'))
 
@@ -91,28 +77,16 @@ export default function Sidebar({ businessName }: { businessName: string }) {
     }
   }
 
+  const displayName = profileName?.trim() || 'Admin'
+  const initial = displayName.slice(0, 1).toUpperCase() || 'A'
+
   return (
-    <aside className="hidden md:flex md:w-64 flex-col border-r border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-      <div className="px-6 py-6 border-b border-slate-200 dark:border-slate-700">
-        <div className="flex items-center gap-3">
-          <motion.div
-            initial={{ scale: 0.8, rotate: -8, opacity: 0 }}
-            animate={{ scale: 1, rotate: 0, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 18 }}
-            className="shrink-0 drop-shadow-lg drop-shadow-brand-600/25"
-          >
-            <Logo size={40} />
-          </motion.div>
-          <div>
-            <div className="text-base font-semibold leading-tight text-slate-900 dark:text-slate-100 truncate max-w-[150px]">
-              {businessName}
-            </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">{t('app.tagline')}</div>
-          </div>
-        </div>
+    <aside className="hidden md:sticky md:top-0 md:flex md:h-screen md:w-60 shrink-0 flex-col bg-[#0B1D3A] text-white">
+      <div className="flex justify-center bg-[#0B1D3A] px-3 pb-0.5 pt-2">
+        <BrandLogo />
       </div>
 
-      <nav className="flex-1 px-3 py-4 space-y-1" onKeyDown={handleKeyDown}>
+      <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-1 space-y-0.5" onKeyDown={handleKeyDown}>
         {visibleNav.map((n, i) => {
           const Icon = n.icon
           const active = pathname === n.href || pathname.startsWith(n.href + '/')
@@ -129,31 +103,46 @@ export default function Sidebar({ businessName }: { businessName: string }) {
               onClick={() => {
                 restoreFocusRef.current = true
               }}
-              className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 ${
+              className={cn(
+                'relative flex items-center gap-3 rounded-xl px-3.5 py-2 text-[13px] font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-violet-400',
                 active
-                  ? 'bg-brand-50 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/50 dark:hover:text-slate-100'
-              }`}
+                  ? 'bg-[#6D28D9] text-white shadow-[0_10px_24px_-12px_rgba(109,40,217,0.9)]'
+                  : 'text-slate-400 hover:bg-white/[0.06] hover:text-white'
+              )}
             >
-              <Icon size={18} className="relative z-10" />
-              <span className="relative z-10">{t(n.labelKey)}</span>
+              <Icon size={18} strokeWidth={2} className="shrink-0" />
+              <span className="truncate">{t(n.labelKey)}</span>
             </Link>
           )
         })}
       </nav>
 
-      <div className="px-3 py-3 border-t border-slate-200 dark:border-slate-700">
-        <button
-          onClick={logout}
-          disabled={loggingOut}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/50 dark:hover:text-slate-100 disabled:opacity-60"
-        >
-          {loggingOut ? <Loader2 size={18} className="animate-spin" /> : <LogOut size={18} />}
-          {t('nav.logout')}
-        </button>
+      <div className="px-3 pb-4 pt-1">
+        <div className="flex items-center gap-2.5 rounded-2xl bg-white/[0.05] p-2.5">
+          {photo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photo} alt={displayName} className="h-9 w-9 shrink-0 rounded-full object-cover" />
+          ) : (
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#6D28D9] text-sm font-bold text-white">
+              {initial}
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[13px] font-semibold text-white">{displayName}</div>
+            <div className="truncate text-[10px] text-slate-400">Admin / Super Admin</div>
+          </div>
+          <button
+            type="button"
+            onClick={logout}
+            disabled={loggingOut}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/10 hover:text-white disabled:opacity-60"
+            aria-label={t('nav.logout')}
+            title={t('nav.logout')}
+          >
+            {loggingOut ? <Loader2 size={16} className="animate-spin" /> : <LogOut size={16} />}
+          </button>
+        </div>
       </div>
-
-      <div className="px-6 py-4 text-[10px] text-slate-400 dark:text-slate-500">{t('sidebar.bookManageCelebrate')}</div>
     </aside>
   )
 }

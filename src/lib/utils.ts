@@ -80,6 +80,21 @@ export function eventColor(event: string) {
   }
 }
 
+export function bookingAdvancePaid(booking: { advance_amount: number; paid?: number; total_amount?: number }) {
+  const paidOrAdvance = Math.max(booking.advance_amount ?? 0, booking.paid ?? 0)
+  if (typeof booking.total_amount === 'number') {
+    return Math.max(0, Math.min(booking.total_amount, paidOrAdvance))
+  }
+  return Math.max(0, paidOrAdvance)
+}
+
+export function bookingPaymentStatus(total: number, advance: number): 'Paid' | 'Partial' | 'Unpaid' {
+  const remaining = Math.max(0, total - advance)
+  if (remaining === 0 && advance > 0) return 'Paid'
+  if (advance > 0) return 'Partial'
+  return 'Unpaid'
+}
+
 export function downloadCSV(filename: string, rows: (string | number)[][]) {
   const escape = (v: string | number) => {
     const s = String(v ?? '')

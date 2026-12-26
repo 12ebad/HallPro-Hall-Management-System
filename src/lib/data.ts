@@ -20,6 +20,10 @@ export interface HallProData {
   settings: AppSettings
 }
 
+export interface HallProBootstrap extends HallProData {
+  profileRole?: unknown
+}
+
 function str(value: unknown): string {
   return typeof value === 'string' ? value : ''
 }
@@ -126,7 +130,7 @@ export function upsertById<T extends { id: string }>(list: T[], row: T): T[] {
   return list.some((r) => r.id === row.id) ? list.map((r) => (r.id === row.id ? row : r)) : [...list, row]
 }
 
-export async function fetchAllData(supabase: SupabaseClient, userId: string): Promise<HallProData> {
+export async function fetchAllData(supabase: SupabaseClient, userId: string): Promise<HallProBootstrap> {
   const [halls, customers, bookings, payments, pricingRules, profile] = await Promise.all([
     supabase
       .from('halls')
@@ -152,17 +156,19 @@ export async function fetchAllData(supabase: SupabaseClient, userId: string): Pr
       .order('created_at', { ascending: true }),
     supabase
       .from('profiles')
-      .select('id, business_name, contact_number, address, currency')
+      .select('id, business_name, contact_number, address, currency, role')
       .eq('id', userId)
       .maybeSingle(),
   ])
 
+  const profileRow = profile.data as (Row & { role?: unknown }) | null
   return {
     halls: (halls.data ?? []).map((r) => mapHall(r as Row)),
     customers: (customers.data ?? []).map((r) => mapCustomer(r as Row)),
     bookings: (bookings.data ?? []).map((r) => mapBooking(r as Row)),
     payments: (payments.data ?? []).map((r) => mapPayment(r as Row)),
     pricing_rules: (pricingRules.data ?? []).map((r) => mapPricingRule(r as Row)),
-    settings: profile.data ? mapProfile(profile.data as Row) : defaultSettings,
+    settings: profileRow ? mapProfile(profileRow) : defaultSettings,
+    profileRole: profileRow?.role,
   }
 }

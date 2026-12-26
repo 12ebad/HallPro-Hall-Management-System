@@ -54,7 +54,7 @@ export default function PricingView() {
   }
 
   async function confirmDelete() {
-    if (!deleteTarget) return
+    if (!deleteTarget || deleting) return
     setDeleting(true)
     try {
       await deletePricingRule(deleteTarget.id)
@@ -98,7 +98,7 @@ export default function PricingView() {
 
             return (
               <div key={hall.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-                <div className="p-5 border-b border-slate-100 bg-gradient-to-r from-brand-50 to-white">
+                <div className="p-5 border-b border-slate-100 bg-gradient-to-r from-brand-50 to-white dark:border-slate-700 dark:from-slate-800 dark:to-slate-900">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">

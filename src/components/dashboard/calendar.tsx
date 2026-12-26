@@ -1,12 +1,15 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, MapPin, Phone, Clock, ArrowRight } from 'lucide-react'
-import Modal from '@/components/ui/modal'
+import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import BookingDetailsModal from '@/components/bookings/booking-details-modal'
+import { useToast } from '@/components/ui/toast'
 import { useHallData } from '@/lib/store'
 import type { BookingWithRelations } from '@/lib/types'
-import { cn, eventColor, formatCurrency, formatDate, formatDateLong, statusColor } from '@/lib/utils'
+import { cn, formatCurrency, formatDate, formatDateLong } from '@/lib/utils'
+import { loadPrinterSettings, printBookingReceipt } from '@/lib/printer'
 import { useTranslationCtx } from '@/lib/i18n'
 
 type View = 'Month' | 'Week' | 'Day'
@@ -29,32 +32,27 @@ function startOfWeek(d: Date) {
   return s
 }
 
-type DemandLevel = 'low' | 'medium' | 'high'
-
-function demandLevel(count: number): DemandLevel {
-  if (count >= 3) return 'high'
-  if (count >= 1) return 'medium'
-  return 'low'
+function bookingKind(b: BookingWithRelations): 'night' | 'day' | 'pending' {
+  if (b.status === 'Pending') return 'pending'
+  if (b.start_time >= '17:00') return 'night'
+  return 'day'
 }
 
-const demandCellClass: Record<DemandLevel, string> = {
-  low: 'border-emerald-100 bg-emerald-50/50 hover:bg-emerald-50 dark:border-emerald-900/50 dark:bg-emerald-950/20',
-  medium: 'border-amber-200 bg-amber-100/70 hover:bg-amber-100 dark:border-amber-800/60 dark:bg-amber-950/30',
-  high: 'border-rose-300 bg-rose-100/80 hover:bg-rose-100 dark:border-rose-800/70 dark:bg-rose-950/40',
-}
-
-const demandDotClass: Record<DemandLevel, string> = {
-  low: 'bg-emerald-300',
-  medium: 'bg-amber-400',
-  high: 'bg-rose-500',
-}
+const pillClass = {
+  night: 'bg-[#EDE9FE] text-[#5B21B6]',
+  day: 'bg-[#DCFCE7] text-[#15803D]',
+  pending: 'bg-[#FFEDD5] text-[#C2410C]',
+} as const
 
 export default function BookingCalendar({ bookings }: { bookings: BookingWithRelations[] }) {
-  const { settings } = useHallData()
+  const { settings, deleteBooking } = useHallData()
   const { t } = useTranslationCtx()
+  const router = useRouter()
+  const toast = useToast()
   const [view, setView] = useState<View>('Month')
   const [cursor, setCursor] = useState<Date>(() => new Date())
-  const [selected, setSelected] = useState<Date | null>(null)
+  const [selectedKey, setSelectedKey] = useState<string>(() => toKey(new Date()))
+  const [detailBooking, setDetailBooking] = useState<BookingWithRelations | null>(null)
 
   const byDate = useMemo(() => {
     const map = new Map<string, BookingWithRelations[]>()
@@ -85,11 +83,6 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
     })
   }
 
-  function cycleView(dir: number) {
-    const order: View[] = ['Month', 'Week', 'Day']
-    setView((v) => order[(order.indexOf(v) + dir + order.length) % order.length])
-  }
-
   function handleKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     if (e.key === 'ArrowLeft') {
       e.preventDefault()
@@ -97,12 +90,6 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
     } else if (e.key === 'ArrowRight') {
       e.preventDefault()
       shift(1)
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      cycleView(-1)
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      cycleView(1)
     } else if (e.key === 'Home') {
       e.preventDefault()
       setCursor(new Date())
@@ -110,14 +97,14 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
   }
 
   const title = useMemo(() => {
-    const monthName = (m: number) => t('months.' + MONTHS[m])
+    const monthName = (m: number) => MONTHS[m]
     if (view === 'Month') return `${monthName(cursor.getMonth())} ${cursor.getFullYear()}`
     if (view === 'Day') return formatDateLong(cursor)
     const start = startOfWeek(cursor)
     const end = new Date(start)
     end.setDate(start.getDate() + 6)
     return `${monthName(start.getMonth()).slice(0, 3)} ${start.getDate()} – ${monthName(end.getMonth()).slice(0, 3)} ${end.getDate()}, ${end.getFullYear()}`
-  }, [cursor, view, t])
+  }, [cursor, view])
 
   const monthCells = useMemo(() => {
     const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1)
@@ -139,134 +126,187 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
     })
   }, [cursor])
 
-  const selectedBookings = selected ? byDate.get(toKey(selected)) ?? [] : []
+  function openDetails(b: BookingWithRelations) {
+    setDetailBooking(b)
+  }
+
+  function renderPill(b: BookingWithRelations, compact = false) {
+    const kind = bookingKind(b)
+    const label =
+      kind === 'pending'
+        ? t('status.Pending')
+        : kind === 'night'
+          ? t('calendar.nightBooking')
+          : t('calendar.dayBooking')
+    return (
+      <button
+        type="button"
+        key={b.id}
+        onClick={(e) => {
+          e.stopPropagation()
+          openDetails(b)
+        }}
+        title={`${b.customer_name || t('calendar.customerLabel')} · ${b.start_time}–${b.end_time}`}
+        className={cn(
+          'block w-full truncate rounded-md px-1 py-0.5 text-left text-[9px] font-semibold transition hover:brightness-95 sm:px-1.5 sm:text-[10px]',
+          pillClass[kind]
+        )}
+      >
+        {compact ? `${label} · ${b.customer_name || t('calendar.customerLabel')}` : label}
+      </button>
+    )
+  }
+
+  async function handleDelete(b: BookingWithRelations) {
+    try {
+      await deleteBooking(b.id)
+      toast.success(t('bookings.deleted'))
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('bookings.deleteError'))
+      throw err
+    }
+  }
+
+  function handlePrint(b: BookingWithRelations) {
+    const ok = printBookingReceipt(b, loadPrinterSettings(settings))
+    if (!ok) toast.error('Could not open print dialog')
+  }
 
   return (
     <div
-      className="bg-white rounded-2xl border border-slate-200 p-4 md:p-5 outline-none focus-visible:ring-2 focus-visible:ring-brand-200"
+      className="rounded-2xl border border-white/70 bg-white p-3 shadow-card outline-none sm:p-4 md:p-5"
       tabIndex={0}
       role="region"
       aria-label={t('calendar.ariaCalendar')}
       onKeyDown={handleKeyDown}
     >
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EDE9FE] text-[#6D28D9]">
+            <CalendarDays size={18} />
+          </span>
+          <h2 className="text-base font-bold text-slate-900">{t('calendar.title')}</h2>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center rounded-xl bg-[#F6F7FB] p-1">
+            {(['Month', 'Week', 'Day'] as View[]).map((v) => (
+              <button
+                type="button"
+                key={v}
+                onClick={() => setView(v)}
+                className={cn(
+                  'rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition sm:rounded-xl sm:px-3 sm:text-xs',
+                  view === v ? 'bg-white text-[#6D28D9] shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                )}
+              >
+                {t('calendar.' + v.toLowerCase())}
+              </button>
+            ))}
+          </div>
+          <Link
+            href="/bookings?new=1"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#6D28D9] px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-violet-600/25 transition hover:bg-[#5B21B6]"
+          >
+            <Plus size={15} /> {t('calendar.newBooking')}
+          </Link>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => shift(-1)}
-            className="h-9 w-9 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50 active:bg-slate-100"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-violet-200 hover:text-[#6D28D9]"
             aria-label={t('calendar.previous')}
             title={t('calendar.previous')}
           >
-            <ChevronLeft size={17} />
+            <ChevronLeft size={16} />
           </button>
           <button
             type="button"
             onClick={() => shift(1)}
-            className="h-9 w-9 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50 active:bg-slate-100"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-violet-200 hover:text-[#6D28D9]"
             aria-label={t('calendar.next')}
             title={t('calendar.next')}
           >
-            <ChevronRight size={17} />
+            <ChevronRight size={16} />
           </button>
-          <h2 className="text-base font-semibold text-slate-900 ml-1">{title}</h2>
+          <h3 className="ml-1 text-sm font-bold text-slate-900">{title}</h3>
         </div>
-        <div className="sm:ml-auto flex items-center gap-1 bg-slate-100 rounded-lg p-1">
-          {(['Month', 'Week', 'Day'] as View[]).map((v) => (
-            <button
-              type="button"
-              key={v}
-              onClick={() => setView(v)}
-              className={cn(
-                'px-3 py-1.5 text-xs font-medium rounded-md transition',
-                view === v ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
-              )}
-            >
-              {t('calendar.' + v.toLowerCase())}
-            </button>
-          ))}
+
+        <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDE9FE] px-2.5 py-1 text-[#5B21B6]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#7C3AED]" /> {t('calendar.nightBooking')}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[#15803D]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" /> {t('calendar.dayBooking')}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFEDD5] px-2.5 py-1 text-[#C2410C]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#F97316]" /> {t('status.Pending')}
+          </span>
         </div>
       </div>
 
-      {(view === 'Month' || view === 'Week') && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-3 text-[11px] text-slate-500">
-          <span className="font-medium">{t('calendar.demandLoad')}:</span>
-          {(['low', 'medium', 'high'] as DemandLevel[]).map((level) => (
-            <span key={level} className="inline-flex items-center gap-1.5">
-              <span className={cn('h-2.5 w-2.5 rounded-full', demandDotClass[level])} />
-              {t(
-                level === 'low'
-                  ? 'calendar.demandLow'
-                  : level === 'medium'
-                    ? 'calendar.demandMedium'
-                    : 'calendar.demandHigh'
-              )}
-            </span>
-          ))}
-        </div>
-      )}
-
       {view === 'Month' && (
-        <div>
-          <div className="grid grid-cols-7 mb-1">
+        <div className="mt-4">
+          <div className="mb-1 grid grid-cols-7">
             {WEEKDAYS.map((w) => (
-              <div key={w} className="text-xs font-medium text-slate-400 text-center py-1.5">
+              <div key={w} className="py-2 text-center text-[10px] font-semibold text-slate-500 sm:text-[11px]">
                 {t('weekdays.' + w)}
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-7 gap-1">
+          <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
             {monthCells.map((d) => {
               const key = toKey(d)
               const inMonth = d.getMonth() === cursor.getMonth()
               const dayBookings = byDate.get(key) ?? []
               const isToday = key === todayKey
-              const demand = demandLevel(dayBookings.length)
-              const bookingCountLabel = `${dayBookings.length} ${t('calendar.bookingsOnDate')}`
+              const selected = key === selectedKey
               return (
-                <button
-                  type="button"
+                <div
                   key={key}
-                  onClick={() => setSelected(d)}
-                  title={`${formatDate(d)} — ${bookingCountLabel}`}
+                  onClick={() => setSelectedKey(key)}
                   className={cn(
-                    'group relative min-h-[84px] rounded-lg border p-1.5 text-left align-top transition hover:z-20 hover:shadow-sm',
+                    'min-h-[76px] cursor-pointer rounded-lg border p-1 text-left align-top transition sm:min-h-[96px] sm:rounded-xl sm:p-1.5',
                     inMonth
-                      ? demandCellClass[demand]
-                      : 'border-transparent bg-slate-50/50 opacity-55 dark:border-transparent dark:bg-slate-900/30',
-                    isToday && 'ring-2 ring-brand-500 ring-inset'
+                      ? 'border-[#F0F1F6] bg-white hover:border-violet-200 hover:bg-[#FBFAFF]'
+                      : 'border-transparent bg-transparent opacity-50',
+                    selected && inMonth && 'border-[#C4B5FD] bg-[#FAF8FF]'
                   )}
                 >
-                  {inMonth && (
-                    <span className="pointer-events-none absolute left-1/2 top-1 z-20 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-[10px] font-medium text-white shadow-lg group-hover:block">
-                      {bookingCountLabel}
-                    </span>
-                  )}
-                  <div
-                    className={cn(
-                      'text-sm font-semibold mb-1',
-                      inMonth
-                        ? 'text-slate-900 dark:text-slate-100'
-                        : 'text-slate-400 dark:text-slate-500',
-                      isToday && 'text-brand-600 dark:text-brand-400'
-                    )}
-                  >
-                    {d.getDate()}
+                  <div className="mb-1 flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setSelectedKey(key)
+                      }}
+                      title={`${formatDate(d)} — ${dayBookings.length} ${t('calendar.bookingsOnDate')}`}
+                      className={cn(
+                        'flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-violet-300 sm:h-7 sm:w-7 sm:text-xs',
+                        selected
+                          ? 'bg-[#6D28D9] text-white shadow-sm shadow-violet-600/30'
+                          : isToday
+                            ? 'text-[#6D28D9]'
+                            : 'text-slate-900'
+                      )}
+                    >
+                      {d.getDate()}
+                    </button>
                   </div>
-                  <div className="space-y-0.5">
-                    {dayBookings.slice(0, 2).map((b) => (
-                      <div
-                        key={b.id}
-                        className={cn('text-[10px] px-1.5 py-0.5 rounded truncate', eventColor(b.event_type))}
-                      >
-                        {t('event.' + b.event_type)}
-                      </div>
-                    ))}
+                  <div className="space-y-1">
+                    {dayBookings.slice(0, 2).map((b) => renderPill(b))}
                     {dayBookings.length > 2 && (
-                      <div className="text-[10px] text-slate-400 pl-1">+{dayBookings.length - 2} {t('calendar.more')}</div>
+                      <div className="truncate pl-0.5 text-[9px] font-medium text-slate-400 sm:pl-1 sm:text-[10px]">
+                        +{dayBookings.length - 2}
+                        <span className="hidden sm:inline"> {t('calendar.more')}</span>
+                      </div>
                     )}
                   </div>
-                </button>
+                </div>
               )
             })}
           </div>
@@ -274,45 +314,32 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
       )}
 
       {view === 'Week' && (
-        <div className="grid grid-cols-7 gap-1.5">
+        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-7">
           {weekDays.map((d) => {
             const key = toKey(d)
             const dayBookings = byDate.get(key) ?? []
             const isToday = key === todayKey
-            const demand = demandLevel(dayBookings.length)
-            const bookingCountLabel = `${dayBookings.length} ${t('calendar.bookingsOnDate')}`
+            const selected = key === selectedKey
             return (
-              <div key={key} className="min-h-[220px]">
+              <div key={key} className="min-h-[110px] rounded-xl border border-[#F0F1F6] p-2 sm:min-h-[170px]">
                 <button
                   type="button"
-                  onClick={() => setSelected(d)}
-                  title={`${formatDate(d)} — ${bookingCountLabel}`}
+                  onClick={() => setSelectedKey(key)}
                   className={cn(
-                    'group relative w-full rounded-lg border px-2 py-1.5 mb-1.5 text-center transition hover:z-20',
-                    isToday
-                      ? 'border-brand-600 bg-brand-600 text-white'
-                      : cn('text-slate-700 dark:text-slate-200', demandCellClass[demand])
+                    'mb-2 flex w-full flex-col items-center rounded-lg px-2 py-1.5 transition',
+                    selected
+                      ? 'bg-[#6D28D9] text-white'
+                      : isToday
+                        ? 'bg-[#F1EBFF] text-[#6D28D9]'
+                        : 'text-slate-900 hover:bg-[#F6F7FB]'
                   )}
                 >
-                  <span className="pointer-events-none absolute left-1/2 top-full z-20 mt-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-[10px] font-medium text-white shadow-lg group-hover:block">
-                    {bookingCountLabel}
+                  <span className="text-[10px] font-semibold uppercase opacity-75">
+                    {t('weekdays.' + WEEKDAYS[d.getDay()])}
                   </span>
-                  <div className="text-[10px] uppercase opacity-80">{t('weekdays.' + WEEKDAYS[d.getDay()])}</div>
-                  <div className="text-base font-semibold">{d.getDate()}</div>
+                  <span className="text-base font-bold">{d.getDate()}</span>
                 </button>
-                <div className="space-y-1">
-                  {dayBookings.map((b) => (
-                    <button
-                      type="button"
-                      key={b.id}
-                      onClick={() => setSelected(d)}
-                      className={cn('w-full text-left text-[10px] px-1.5 py-1 rounded', eventColor(b.event_type))}
-                    >
-                      <div className="font-medium truncate">{t('event.' + b.event_type)}</div>
-                      <div className="opacity-80 truncate">{b.start_time}</div>
-                    </button>
-                  ))}
-                </div>
+                <div className="space-y-1">{dayBookings.map((b) => renderPill(b, true))}</div>
               </div>
             )
           })}
@@ -320,95 +347,60 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
       )}
 
       {view === 'Day' && (
-        <div>
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div className="text-sm text-slate-500">{formatDateLong(cursor)}</div>
-            <span className="text-[11px] text-slate-500">
+        <div className="mt-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="text-sm font-medium text-slate-500">{formatDateLong(cursor)}</div>
+            <span className="text-[11px] text-slate-400">
               {(byDate.get(toKey(cursor)) ?? []).length} {t('calendar.bookingsOnDate')}
             </span>
           </div>
           {(byDate.get(toKey(cursor)) ?? []).length === 0 ? (
-            <div className="text-sm text-slate-400 py-10 text-center">{t('calendar.noBookingsDay')}</div>
+            <div className="py-12 text-center text-sm text-slate-400">{t('calendar.noBookingsDay')}</div>
           ) : (
             <div className="space-y-2">
-              {(byDate.get(toKey(cursor)) ?? []).map((b) => (
-                <div key={b.id} className="flex items-center gap-3 border border-slate-100 rounded-xl p-3">
-                  <div className="text-xs font-medium text-slate-500 w-24">{b.start_time} – {b.end_time}</div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium text-slate-800 truncate">
-                      {b.customer_name || t('calendar.customerLabel')} · {t('event.' + b.event_type)}
+              {(byDate.get(toKey(cursor)) ?? []).map((b) => {
+                const kind = bookingKind(b)
+                return (
+                  <button
+                    type="button"
+                    key={b.id}
+                    onClick={() => openDetails(b)}
+                    className="flex w-full items-center gap-3 rounded-xl border border-[#F0F1F6] p-3 text-left transition hover:border-violet-200 hover:bg-[#FBFAFF]"
+                  >
+                    <div className="w-20 shrink-0 text-[11px] font-semibold text-slate-500 sm:w-24 sm:text-xs">
+                      {b.start_time} – {b.end_time}
                     </div>
-                    <div className="text-xs text-slate-400 truncate">{b.hall?.name ?? t('calendar.hallLabel')}</div>
-                  </div>
-                  <span className={cn('text-[11px] px-2 py-0.5 rounded-full', statusColor(b.status))}>
-                    {t('status.' + b.status)}
-                  </span>
-                </div>
-              ))}
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold text-slate-800">
+                        {b.customer_name || t('calendar.customerLabel')}
+                      </div>
+                      <div className="truncate text-xs text-slate-400">
+                        {b.hall?.name ?? t('calendar.hallLabel')} · {formatCurrency(b.total_amount, settings.currency)}
+                      </div>
+                    </div>
+                    <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold', pillClass[kind])}>
+                      {kind === 'pending'
+                        ? t('status.Pending')
+                        : kind === 'night'
+                          ? t('calendar.nightBooking')
+                          : t('calendar.dayBooking')}
+                    </span>
+                  </button>
+                )
+              })}
             </div>
           )}
         </div>
       )}
 
-      <Modal
-        open={!!selected}
-        onClose={() => setSelected(null)}
-        title={selected ? formatDateLong(selected) : ''}
-        subtitle={`${selectedBookings.length} ${t('bookings.found')}`}
-        maxWidth="max-w-md"
-        footer={
-          <Link
-            href="/bookings"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:text-brand-700"
-          >
-            {t('calendar.manageInBookings')} <ArrowRight size={14} />
-          </Link>
-        }
-      >
-        {selectedBookings.length === 0 ? (
-          <p className="text-sm text-slate-400 py-6 text-center">{t('calendar.noBookingsDay')}</p>
-        ) : (
-          <div className="space-y-3">
-            {selectedBookings.map((b) => (
-              <div key={b.id} className="rounded-xl border border-slate-100 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="font-medium text-slate-800">{b.customer_name || t('calendar.customerLabel')}</div>
-                  <span className={cn('text-[11px] px-2 py-0.5 rounded-full', statusColor(b.status))}>
-                    {t('status.' + b.status)}
-                  </span>
-                </div>
-                {b.customer_phone && (
-                  <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
-                    <Phone size={12} /> {b.customer_phone}
-                  </div>
-                )}
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mt-1">
-                  <span className="inline-flex items-center gap-1">
-                    <Clock size={12} /> {b.start_time} – {b.end_time}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin size={12} /> {b.hall?.name ?? t('calendar.hallLabel')}
-                  </span>
-                </div>
-                <div className={cn('inline-block mt-2 text-[11px] px-2 py-0.5 rounded', eventColor(b.event_type))}>
-                  {t('event.' + b.event_type)}
-                </div>
-                <div className="grid grid-cols-2 gap-2 mt-2 text-xs">
-                  <div className="rounded-lg bg-slate-50 px-2 py-1.5">
-                    <div className="text-slate-400">{t('calendar.hallRent')}</div>
-                    <div className="font-semibold text-slate-800">{formatCurrency(b.total_amount, settings.currency)}</div>
-                  </div>
-                  <div className="rounded-lg bg-slate-50 px-2 py-1.5">
-                    <div className="text-slate-400">{t('calendar.advance')}</div>
-                    <div className="font-semibold text-emerald-600">{formatCurrency(b.advance_amount, settings.currency)}</div>
-                  </div>
-                </div>
-                {b.notes && <p className="text-xs text-slate-500 mt-2">{b.notes}</p>}
-              </div>
-            ))}
-          </div>
-        )}
-      </Modal>
+      <BookingDetailsModal
+        booking={detailBooking}
+        onClose={() => setDetailBooking(null)}
+        onEdit={(b) => router.push(`/bookings?edit=${encodeURIComponent(b.id)}`)}
+        onDelete={handleDelete}
+        onPrint={handlePrint}
+        currency={settings.currency}
+      />
     </div>
   )
 }

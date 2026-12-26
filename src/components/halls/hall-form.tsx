@@ -29,6 +29,7 @@ export default function HallForm({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (saving) return
     setError('')
     if (!name.trim()) return setError(t('hall.form.errors.nameRequired'))
     const capacityValue = Number(capacity)

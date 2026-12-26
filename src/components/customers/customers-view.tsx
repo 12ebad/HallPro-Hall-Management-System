@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Plus, Search, Pencil, Trash2, Users, Phone, Mail } from 'lucide-react'
 import CustomerForm from '@/components/customers/customer-form'
 import Modal from '@/components/ui/modal'
@@ -21,6 +21,14 @@ export default function CustomersView() {
   const [editing, setEditing] = useState<Customer | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Customer | null>(null)
   const [deleting, setDeleting] = useState(false)
+
+  useEffect(() => {
+    if (!canManage) return
+    if (new URLSearchParams(window.location.search).get('new') === '1') {
+      setEditing(null)
+      setFormOpen(true)
+    }
+  }, [canManage])
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -44,7 +52,7 @@ export default function CustomersView() {
   }
 
   async function confirmDelete() {
-    if (!deleteTarget) return
+    if (!deleteTarget || deleting) return
     setDeleting(true)
     try {
       await deleteCustomer(deleteTarget.id)

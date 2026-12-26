@@ -30,6 +30,7 @@ export default function CustomerForm({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (saving) return
     setError('')
     if (!fullName.trim()) return setError(t('customer.form.errors.required'))
     const payload = {

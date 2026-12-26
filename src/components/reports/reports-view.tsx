@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
 import { Download, BarChart3, TrendingUp, CalendarDays, Wallet } from 'lucide-react'
 import { Button, Input, Label } from '@/components/ui/field'
 import { useHallData } from '@/lib/store'
@@ -152,7 +151,7 @@ export default function ReportsView() {
           <h1 className="text-2xl font-bold text-slate-900">{t('reports.title')}</h1>
           <p className="text-sm text-slate-500">{t('reports.subtitle')}</p>
         </div>
-        <Button className="sm:ml-auto" variant="secondary" onClick={exportCSV}>
+        <Button className="w-full sm:ml-auto sm:w-auto" variant="secondary" onClick={exportCSV}>
           <Download size={15} /> {t('reports.exportCsv')}
         </Button>
       </div>
@@ -171,7 +170,7 @@ export default function ReportsView() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
           <div className="flex items-center gap-2 text-slate-500 text-xs">
             <CalendarDays size={14} /> {t('reports.bookings')}
@@ -185,19 +184,19 @@ export default function ReportsView() {
           <div className="flex items-center gap-2 text-emerald-700 text-xs">
             <TrendingUp size={14} /> {t('payments.totalCollected')}
           </div>
-          <div className="text-2xl font-bold text-emerald-900 mt-2">{formatCurrency(revenue, settings.currency)}</div>
+          <div className="text-xl font-bold text-emerald-900 mt-2 sm:text-2xl">{formatCurrency(revenue, settings.currency)}</div>
         </div>
         <div className="rounded-2xl border border-brand-100 bg-brand-50 p-4">
           <div className="flex items-center gap-2 text-brand-700 text-xs">
             <Wallet size={14} /> {t('payments.totalBilled')}
           </div>
-          <div className="text-2xl font-bold text-brand-900 mt-2">{formatCurrency(billed, settings.currency)}</div>
+          <div className="text-xl font-bold text-brand-900 mt-2 sm:text-2xl">{formatCurrency(billed, settings.currency)}</div>
         </div>
         <div className="rounded-2xl border border-amber-100 bg-amber-50 p-4">
           <div className="flex items-center gap-2 text-amber-700 text-xs">
             <BarChart3 size={14} /> {t('payments.outstanding')}
           </div>
-          <div className="text-2xl font-bold text-amber-900 mt-2">{formatCurrency(outstanding, settings.currency)}</div>
+          <div className="text-xl font-bold text-amber-900 mt-2 sm:text-2xl">{formatCurrency(outstanding, settings.currency)}</div>
         </div>
       </div>
 
@@ -301,11 +300,9 @@ export default function ReportsView() {
                     </span>
                   </div>
                   <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                    <motion.div
-                      className="h-full rounded-full bg-brand-500"
-                      initial={{ width: 0 }}
-                      animate={{ width: `${(v.count / maxEvent) * 100}%` }}
-                      transition={{ duration: 0.6, ease: 'easeOut' }}
+                    <div
+                      className="h-full rounded-full bg-brand-500 transition-[width] duration-500"
+                      style={{ width: `${(v.count / maxEvent) * 100}%` }}
                     />
                   </div>
                 </div>

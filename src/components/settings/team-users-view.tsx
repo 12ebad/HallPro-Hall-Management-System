@@ -139,6 +139,7 @@ export default function TeamUsersView() {
 
   async function createUser(e: React.FormEvent) {
     e.preventDefault()
+    if (creating) return
     setFormError('')
     if (!name.trim()) return setFormError(t('team.validationName'))
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {

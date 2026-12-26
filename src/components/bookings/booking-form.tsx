@@ -8,6 +8,7 @@ import { BOOKING_STATUSES, EVENT_TYPES, type Booking, type BookingStatus, type E
 import { formatCurrency, playBeepSound, todayISO } from '@/lib/utils'
 import { loadPreferences } from '@/lib/preferences'
 import { calculatePrice } from '@/lib/pricing'
+import { loadPrinterSettings, printBookingReceipt } from '@/lib/printer'
 import { useTranslationCtx } from '@/lib/i18n'
 
 export default function BookingForm({
@@ -36,7 +37,7 @@ export default function BookingForm({
   const defaultHall = halls.find((h) => h.id === defaultHallId) ?? null
   const initialAutoTotal = !initial && defaultHall ? calculatePrice(defaultHall, defaultEventDate, pricing_rules).total : null
 
-  const hallId = defaultHallId
+  const [hallId, setHallId] = useState(defaultHallId)
   const [customerName, setCustomerName] = useState(initial?.customer_name ?? '')
   const [customerPhone, setCustomerPhone] = useState(initial?.customer_phone ?? '')
   const [eventType, setEventType] = useState<EventType>(initial?.event_type ?? 'Wedding')
@@ -69,6 +70,7 @@ export default function BookingForm({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (saving) return
     setError('')
     const name = customerName.trim()
     const phone = customerPhone.trim()
@@ -111,8 +113,18 @@ export default function BookingForm({
         notes: notes.trim() || null,
       }
 
-      if (initial) await updateBooking(initial.id, payload)
-      else await addBooking(payload)
+      if (initial) {
+        await updateBooking(initial.id, payload)
+      } else {
+        const saved = await addBooking(payload)
+        const printerSettings = loadPrinterSettings(settings)
+        if (printerSettings.autoPrint) {
+          printBookingReceipt(
+            { ...saved, hall: selectedHall, paid: 0, balance: saved.total_amount },
+            printerSettings
+          )
+        }
+      }
       playBeepSound(loadPreferences().sound)
       onClose()
     } catch (err) {
@@ -161,7 +173,29 @@ export default function BookingForm({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <Label>{t('booking.form.hall')}</Label>
+              <Select
+                value={hallId}
+                onChange={(e) => {
+                  setHallId(e.target.value)
+                  recalcTotal(e.target.value, eventDate)
+                }}
+              >
+                {hallOptions.length === 0 && (
+                  <option value="">{t('booking.form.hallSelectPlaceholder')}</option>
+                )}
+                {hallOptions.map((h) => (
+                  <option key={h.id} value={h.id}>
+                    {h.name}
+                  </option>
+                ))}
+              </Select>
+              {hallOptions.length === 0 && (
+                <p className="text-[11px] text-rose-500 mt-1">{t('booking.form.noHallsHint')}</p>
+              )}
+            </div>
             <div>
               <Label>{t('booking.form.eventType')}</Label>
               <Select value={eventType} onChange={(e) => setEventType(e.target.value as EventType)}>

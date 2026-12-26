@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion'
 import { CalendarCheck, ShieldCheck, Sparkles } from 'lucide-react'
-import Logo from '@/components/ui/logo'
+import BrandLogo from '@/components/layout/brand-logo'
 import { useTranslationCtx } from '@/lib/i18n'
 
 const highlights = [
@@ -22,8 +22,8 @@ export default function AuthShell({
 }) {
   const { t } = useTranslationCtx()
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-slate-50">
-      <div className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-brand-950 p-12 text-white">
+    <div className="min-h-screen grid lg:grid-cols-2 bg-[#F6F7FB]">
+      <div className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[#0B1026] p-12 text-white">
         <motion.div
           aria-hidden
           className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-brand-600/40 blur-3xl"
@@ -41,15 +41,9 @@ export default function AuthShell({
           initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="relative z-10 flex items-center gap-3"
+          className="relative z-10"
         >
-          <div className="h-11 w-11 shrink-0 drop-shadow-lg drop-shadow-brand-600/40">
-            <Logo size={44} />
-          </div>
-          <div>
-            <div className="text-lg font-semibold leading-tight">HallPro</div>
-            <div className="text-[11px] text-brand-200/70">{t('app.tagline')}</div>
-          </div>
+          <BrandLogo />
         </motion.div>
 
         <div className="relative z-10 space-y-8">
@@ -78,7 +72,7 @@ export default function AuthShell({
                   </div>
                   <div>
                     <div className="text-sm font-medium">{t(h.titleKey)}</div>
-                    <div className="text-xs text-brand-200/70">{t(h.textKey)}</div>
+                    <div className="text-xs text-violet-200/60">{t(h.textKey)}</div>
                   </div>
                 </motion.div>
               )
@@ -86,21 +80,20 @@ export default function AuthShell({
           </div>
         </div>
 
-        <div className="relative z-10 text-[11px] text-brand-200/50">{t('auth.copyright')}</div>
+        <div className="relative z-10 text-[11px] text-violet-200/50">{t('auth.copyright')}</div>
       </div>
 
-      <div className="flex items-center justify-center p-6">
+      <div className="flex items-center justify-center p-4 py-8 sm:p-6">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, type: 'spring', stiffness: 120, damping: 18 }}
           className="w-full max-w-sm"
         >
-          <div className="lg:hidden mb-6 flex items-center gap-3">
-            <div className="h-10 w-10 shrink-0 drop-shadow-lg drop-shadow-brand-600/25">
-              <Logo size={40} />
+          <div className="mb-6 flex justify-center lg:hidden">
+            <div className="rounded-2xl bg-[#0B1D3A] px-5 py-4 shadow-soft">
+              <BrandLogo />
             </div>
-            <div className="text-base font-semibold text-slate-900">HallPro</div>
           </div>
           <h1 className="text-2xl font-bold text-slate-900">{t(titleKey)}</h1>
           <p className="mt-1 text-sm text-slate-500">{t(subtitleKey)}</p>

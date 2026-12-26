@@ -47,6 +47,7 @@ export default function PricingRuleForm({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (saving) return
     setError('')
     if (!hallId) return setError(t('pricing.form.errors.hall'))
     const priceValue = Number(price)

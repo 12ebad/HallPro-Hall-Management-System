@@ -1,7 +1,7 @@
 import type { AppSettings, Booking, Customer, Hall, Payment, PricingRule } from './types'
 
 export const defaultSettings: AppSettings = {
-  business_name: 'HallPro',
+  business_name: 'Galaxy Wedding Halls',
   contact_number: '+92 300 0000000',
   address: 'Main Boulevard, Lahore, Pakistan',
   currency: 'PKR',

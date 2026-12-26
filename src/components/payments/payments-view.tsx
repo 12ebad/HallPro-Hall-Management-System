@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Plus, Search, Trash2, Wallet, TrendingUp, AlertCircle } from 'lucide-react'
 import PaymentForm from '@/components/payments/payment-form'
 import Modal from '@/components/ui/modal'
@@ -21,6 +21,13 @@ export default function PaymentsView() {
   const [formOpen, setFormOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<Payment | null>(null)
   const [deleting, setDeleting] = useState(false)
+
+  useEffect(() => {
+    if (!canManage) return
+    if (new URLSearchParams(window.location.search).get('new') === '1') {
+      setFormOpen(true)
+    }
+  }, [canManage])
 
   const enriched = useMemo(() => {
     return payments
@@ -52,7 +59,7 @@ export default function PaymentsView() {
   const outstanding = Math.max(0, billed - collectedForActive)
 
   async function confirmDelete() {
-    if (!deleteTarget) return
+    if (!deleteTarget || deleting) return
     setDeleting(true)
     try {
       await deletePayment(deleteTarget.id)

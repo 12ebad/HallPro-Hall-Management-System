@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { Input, Label } from '@/components/ui/field'
 import SettingsTabs from '@/components/settings/settings-tabs'
+import PrinterSettingsSection from '@/components/settings/printer-settings'
 import { useTranslationCtx } from '@/lib/i18n'
 import { cn, playBeepSound } from '@/lib/utils'
 import {
@@ -211,6 +212,7 @@ export default function SettingsView() {
   }
 
   async function changePasswordHandler() {
+    if (changingPassword) return
     setChangePasswordError('')
     setChangePasswordSuccess(false)
 
@@ -295,7 +297,7 @@ export default function SettingsView() {
       </div>
 
       <section id="profile" className="scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-        <div className="flex items-center gap-4 p-5">
+        <div className="flex items-center gap-4 p-4 sm:p-5">
           <div className="relative h-16 w-16 shrink-0">
             {profile.photo ? (
               <img
@@ -332,7 +334,7 @@ export default function SettingsView() {
               e.preventDefault()
               save()
             }}
-            className="space-y-4 border-t border-slate-100 p-5 dark:border-slate-700"
+            className="space-y-4 border-t border-slate-100 p-4 sm:p-5 dark:border-slate-700"
           >
             <div className="flex items-center gap-4">
               <div className="relative h-16 w-16 shrink-0">
@@ -414,7 +416,7 @@ export default function SettingsView() {
               </p>
             )}
 
-            <div className="flex items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="submit"
                 className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-700"
@@ -446,9 +448,11 @@ export default function SettingsView() {
         )}
       </section>
 
+      <PrinterSettingsSection />
+
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-        <div className="flex items-center justify-between gap-4 px-5 py-4">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-3 px-4 py-4 sm:gap-4 sm:px-5">
+          <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               <Bell size={18} />
             </span>
@@ -466,8 +470,8 @@ export default function SettingsView() {
           />
         </div>
 
-        <div className="flex items-center justify-between gap-4 border-t border-slate-100 px-5 py-4 dark:border-slate-700">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-4 sm:gap-4 sm:px-5 dark:border-slate-700">
+          <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               <Moon size={18} />
             </span>
@@ -485,8 +489,8 @@ export default function SettingsView() {
           />
         </div>
 
-        <div className="flex items-center justify-between gap-4 border-t border-slate-100 px-5 py-4 dark:border-slate-700">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-4 sm:gap-4 sm:px-5 dark:border-slate-700">
+          <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               <Globe size={18} />
             </span>
@@ -512,8 +516,8 @@ export default function SettingsView() {
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-        <div className="flex items-center justify-between gap-4 px-5 py-4">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-3 px-4 py-4 sm:gap-4 sm:px-5">
+          <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               <KeyRound size={18} />
             </span>
@@ -544,7 +548,7 @@ export default function SettingsView() {
               e.preventDefault()
               void changePasswordHandler()
             }}
-            className="space-y-4 border-t border-slate-100 p-5 dark:border-slate-700"
+            className="space-y-4 border-t border-slate-100 p-4 sm:p-5 dark:border-slate-700"
           >
             <div>
               <Label htmlFor="current-password">{t('settings.changePasswordCurrent')}</Label>
@@ -579,7 +583,7 @@ export default function SettingsView() {
                 autoComplete="confirm-password"
               />
             </div>
-            <div className="flex items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="submit"
                 disabled={changingPassword}
@@ -611,8 +615,8 @@ export default function SettingsView() {
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-        <div className="flex items-center justify-between gap-4 px-5 py-4">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-3 px-4 py-4 sm:gap-4 sm:px-5">
+          <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               <Speaker size={18} />
             </span>

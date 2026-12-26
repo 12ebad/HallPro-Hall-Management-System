@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" width="800" height="520">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b1236"/>
+      <stop offset="0.55" stop-color="#3b2361"/>
+      <stop offset="1" stop-color="#141024"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="28%" r="55%">
+      <stop offset="0" stop-color="#ffd88a" stop-opacity="0.75"/>
+      <stop offset="0.45" stop-color="#f0a85c" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#1b1236" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2a4d"/>
+      <stop offset="1" stop-color="#171122"/>
+    </linearGradient>
+    <linearGradient id="pillar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d9b17a"/>
+      <stop offset="0.5" stop-color="#f6dfb2"/>
+      <stop offset="1" stop-color="#b78a52"/>
+    </linearGradient>
+    <linearGradient id="curtain" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6d3a63"/>
+      <stop offset="0.5" stop-color="#a35c7d"/>
+      <stop offset="1" stop-color="#572b53"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="520" fill="url(#sky)"/>
+  <rect width="800" height="520" fill="url(#glow)"/>
+
+  <!-- Chandelier -->
+  <g opacity="0.95">
+    <line x1="400" y1="0" x2="400" y2="86" stroke="#f6dca8" stroke-width="2"/>
+    <ellipse cx="400" cy="94" rx="88" ry="14" fill="#f7d995" opacity="0.22"/>
+    <g fill="#ffe6a6">
+      <circle cx="330" cy="94" r="5"/><circle cx="355" cy="104" r="6"/>
+      <circle cx="380" cy="109" r="7"/><circle cx="405" cy="111" r="8"/>
+      <circle cx="430" cy="108" r="7"/><circle cx="455" cy="102" r="6"/>
+      <circle cx="472" cy="92" r="5"/>
+      <circle cx="340" cy="78" r="4"/><circle cx="368" cy="84" r="5"/>
+      <circle cx="400" cy="86" r="6"/><circle cx="432" cy="84" r="5"/>
+      <circle cx="460" cy="78" r="4"/>
+    </g>
+    <path d="M312 92 Q400 132 488 92" fill="none" stroke="#e8c17d" stroke-width="2" opacity="0.8"/>
+  </g>
+
+  <!-- Valance / curtains -->
+  <path d="M0 0 H800 V70 C700 120 620 60 540 96 C470 126 430 72 400 106 C370 72 330 126 260 96 C180 60 100 120 0 70 Z" fill="url(#curtain)"/>
+  <path d="M0 70 C100 120 180 60 260 96 C330 126 370 72 400 106 C430 72 470 126 540 96 C620 60 700 120 800 70" fill="none" stroke="#f2c98a" stroke-width="3" opacity="0.65"/>
+
+  <!-- Side drapery -->
+  <path d="M0 70 C70 120 100 260 60 520 H0 Z" fill="#4b2650" opacity="0.95"/>
+  <path d="M800 70 C730 120 700 260 740 520 H800 Z" fill="#4b2650" opacity="0.95"/>
+
+  <!-- Pillars -->
+  <rect x="108" y="150" width="38" height="300" rx="10" fill="url(#pillar)" opacity="0.92"/>
+  <rect x="654" y="150" width="38" height="300" rx="10" fill="url(#pillar)" opacity="0.92"/>
+  <rect x="96" y="140" width="62" height="22" rx="8" fill="#e8c58b"/>
+  <rect x="642" y="140" width="62" height="22" rx="8" fill="#e8c58b"/>
+  <rect x="96" y="438" width="62" height="20" rx="8" fill="#b98d55"/>
+  <rect x="642" y="438" width="62" height="20" rx="8" fill="#b98d55"/>
+
+  <!-- Wedding arch / stage -->
+  <path d="M270 440 V250 C270 160 530 160 530 250 V440" fill="none" stroke="#f2d39c" stroke-width="10" opacity="0.85"/>
+  <path d="M292 440 V256 C292 190 508 190 508 256 V440" fill="none" stroke="#d8a961" stroke-width="4" opacity="0.8"/>
+  <ellipse cx="400" cy="444" rx="150" ry="26" fill="#f2d39c" opacity="0.18"/>
+  <path d="M330 440 V300 C330 250 470 250 470 300 V440" fill="#2a1f3e" opacity="0.6"/>
+  <path d="M330 440 V300 C330 250 470 250 470 300 V440" fill="none" stroke="#ffe4b0" stroke-width="5" opacity="0.75"/>
+
+  <!-- Floral accents on arch -->
+  <g fill="#f6c7d6">
+    <circle cx="300" cy="242" r="12" opacity="0.9"/>
+    <circle cx="318" cy="222" r="9" opacity="0.85"/>
+    <circle cx="342" cy="209" r="11" opacity="0.85"/>
+    <circle cx="370" cy="201" r="8" opacity="0.8"/>
+    <circle cx="500" cy="242" r="12" opacity="0.9"/>
+    <circle cx="482" cy="222" r="9" opacity="0.85"/>
+    <circle cx="458" cy="209" r="11" opacity="0.85"/>
+    <circle cx="430" cy="201" r="8" opacity="0.8"/>
+  </g>
+  <g fill="#f7e1a8">
+    <circle cx="310" cy="234" r="4"/><circle cx="332" cy="214" r="4"/>
+    <circle cx="490" cy="234" r="4"/><circle cx="468" cy="214" r="4"/>
+  </g>
+
+  <!-- Floor -->
+  <rect y="430" width="800" height="90" fill="url(#floor)"/>
+  <path d="M0 430 H800" stroke="#e7c58f" stroke-width="2" opacity="0.4"/>
+
+  <!-- Tables -->
+  <g>
+    <ellipse cx="160" cy="444" rx="66" ry="18" fill="#f1d8ae" opacity="0.82"/>
+    <rect x="152" y="444" width="16" height="48" fill="#c79d65"/>
+    <ellipse cx="160" cy="492" rx="30" ry="7" fill="#8d6a42"/>
+    <ellipse cx="640" cy="444" rx="66" ry="18" fill="#f1d8ae" opacity="0.82"/>
+    <rect x="632" y="444" width="16" height="48" fill="#c79d65"/>
+    <ellipse cx="640" cy="492" rx="30" ry="7" fill="#8d6a42"/>
+    <ellipse cx="285" cy="478" rx="58" ry="16" fill="#eed3a6" opacity="0.72"/>
+    <rect x="278" y="478" width="14" height="38" fill="#b78c56"/>
+    <ellipse cx="515" cy="478" rx="58" ry="16" fill="#eed3a6" opacity="0.72"/>
+    <rect x="508" y="478" width="14" height="38" fill="#b78c56"/>
+  </g>
+
+  <!-- Table candles / flowers -->
+  <g fill="#ffe9b0">
+    <circle cx="160" cy="434" r="4"/><circle cx="147" cy="438" r="3"/><circle cx="173" cy="438" r="3"/>
+    <circle cx="640" cy="434" r="4"/><circle cx="627" cy="438" r="3"/><circle cx="653" cy="438" r="3"/>
+    <circle cx="285" cy="469" r="3.5"/><circle cx="515" cy="469" r="3.5"/>
+  </g>
+
+  <!-- Bokeh lights -->
+  <g fill="#ffe6a8" opacity="0.35">
+    <circle cx="220" cy="120" r="8"/><circle cx="255" cy="170" r="5"/>
+    <circle cx="580" cy="120" r="8"/><circle cx="545" cy="170" r="5"/>
+    <circle cx="185" cy="290" r="4"/><circle cx="615" cy="290" r="4"/>
+    <circle cx="380" cy="140" r="4"/><circle cx="420" cy="140" r="4"/>
+  </g>
+</svg>

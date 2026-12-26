@@ -1,10 +1,16 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import { LanguageProvider } from '@/lib/i18n'
 
 export const metadata: Metadata = {
-  title: 'HallPro — Hall Management System',
+  title: 'Galaxy Wedding Halls',
   description: 'Manage your hall bookings and events',
+}
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#0B1D3A',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

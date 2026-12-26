@@ -42,6 +42,7 @@ export default function PaymentForm({ open, onClose }: { open: boolean; onClose:
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (saving) return
     setError('')
     if (!bookingId) return setError(t('payment.form.errors.selectBooking'))
     if (!selected) return setError(t('payment.form.errors.selectBooking'))

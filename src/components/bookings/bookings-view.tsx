@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import dynamic from 'next/dynamic'
-import { Plus, Search, Pencil, Trash2, Download, CalendarDays } from 'lucide-react'
+import { Plus, Search, Pencil, Trash2, Download, CalendarDays, Eye } from 'lucide-react'
 import Modal from '@/components/ui/modal'
+import BookingForm from '@/components/bookings/booking-form'
+import BookingDetailsModal from '@/components/bookings/booking-details-modal'
 import { Button, Input, Select } from '@/components/ui/field'
 import { useToast } from '@/components/ui/toast'
 import { useHallData } from '@/lib/store'
@@ -19,20 +20,7 @@ import {
 } from '@/lib/utils'
 import { useTranslationCtx } from '@/lib/i18n'
 import { canManageBookings } from '@/lib/permissions'
-
-function BookingFormLoading() {
-  const { t } = useTranslationCtx()
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/20 text-sm text-slate-600">
-      {t('loading.bookings')}
-    </div>
-  )
-}
-
-const BookingForm = dynamic(() => import('@/components/bookings/booking-form'), {
-  ssr: false,
-  loading: () => <BookingFormLoading />,
-})
+import { loadPrinterSettings, printBookingReceipt } from '@/lib/printer'
 
 // Only ever render 20 bookings at a time.
 const PAGE_SIZE = 20
@@ -54,10 +42,12 @@ export default function BookingsView() {
   const [formOpen, setFormOpen] = useState(params.get('new') === '1' && canManage)
   const [editing, setEditing] = useState<Booking | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<BookingWithRelations | null>(null)
+  const [detailBooking, setDetailBooking] = useState<BookingWithRelations | null>(null)
   const [deleting, setDeleting] = useState(false)
 
   const queryParam = params.get('q')
   const newParam = params.get('new')
+  const editParam = params.get('edit')
 
   useEffect(() => {
     setSearch(queryParam ?? '')
@@ -67,6 +57,15 @@ export default function BookingsView() {
   useEffect(() => {
     if (newParam === '1' && canManage) setFormOpen(true)
   }, [newParam, canManage])
+
+  useEffect(() => {
+    if (!editParam || !canManage) return
+    const target = bookings.find((b) => b.id === editParam)
+    if (target) {
+      setEditing(target)
+      setFormOpen(true)
+    }
+  }, [editParam, bookings, canManage])
 
   const hallById = useMemo(() => new Map(halls.map((h) => [h.id, h])), [halls])
   const paidByBooking = useMemo(() => {
@@ -133,16 +132,17 @@ export default function BookingsView() {
   const closeForm = useCallback(() => {
     setFormOpen(false)
     setEditing(null)
-    if (newParam === '1') {
+    if (newParam === '1' || editParam) {
       const next = new URLSearchParams(params.toString())
       next.delete('new')
+      next.delete('edit')
       const query = next.toString()
       router.replace(query ? `${pathname}?${query}` : pathname)
     }
-  }, [newParam, params, pathname, router])
+  }, [newParam, editParam, params, pathname, router])
 
   const confirmDelete = useCallback(async () => {
-    if (!deleteTarget) return
+    if (!deleteTarget || deleting) return
     setDeleting(true)
     try {
       await deleteBooking(deleteTarget.id)
@@ -153,7 +153,7 @@ export default function BookingsView() {
     } finally {
       setDeleting(false)
     }
-  }, [deleteTarget, deleteBooking, toast, t])
+  }, [deleteTarget, deleting, deleteBooking, toast, t])
 
   const exportCSV = useCallback(() => {
     const rows: (string | number)[][] = [
@@ -194,12 +194,12 @@ export default function BookingsView() {
           <h1 className="text-2xl font-bold text-slate-900">{t('bookings.title')}</h1>
           <p className="text-sm text-slate-500">{filtered.length} {t('bookings.found')}</p>
         </div>
-        <div className="sm:ml-auto flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
           <Button variant="secondary" onClick={exportCSV}>
             <Download size={15} /> {t('bookings.export')}
           </Button>
           {canManage && (
-            <Button onClick={openNew} className="z-50">
+            <Button onClick={openNew}>
               <Plus size={16} /> {t('bookings.newBooking')}
             </Button>
           )}
@@ -224,10 +224,10 @@ export default function BookingsView() {
             <option value="Cancelled">{t('status.Cancelled')}</option>
             <option value="Booked">{t('status.Booked')}</option>
           </Select>
-          <div className="flex items-center gap-2">
-            <Input type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} aria-label={t('bookings.from')} />
-            <span className="text-slate-400 text-xs">{t('bookings.to')}</span>
-            <Input type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} aria-label={t('bookings.to')} />
+          <div className="grid grid-cols-1 items-center gap-2 min-[380px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+            <Input className="px-2 text-xs sm:px-3.5 sm:text-sm" type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} aria-label={t('bookings.from')} />
+            <span className="text-center text-slate-400 text-[10px] min-[380px]:text-left sm:text-xs">{t('bookings.to')}</span>
+            <Input className="px-2 text-xs sm:px-3.5 sm:text-sm" type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} aria-label={t('bookings.to')} />
           </div>
         </div>
       </div>
@@ -264,8 +264,8 @@ export default function BookingsView() {
                   <tr key={b.id} className="border-b border-slate-50 hover:bg-slate-50/60">
                     <td className="px-4 py-3 whitespace-nowrap text-slate-700">{formatDate(b.event_date)}</td>
                     <td className="px-4 py-3">
-                      <div className="font-medium text-slate-800">{b.customer_name || '—'}</div>
-                      <div className="text-[11px] text-slate-400">{b.customer_phone}</div>
+                      <div className="whitespace-nowrap font-medium text-slate-800">{b.customer_name || '—'}</div>
+                      <div className="whitespace-nowrap text-[11px] text-slate-400">{b.customer_phone}</div>
                     </td>
                     <td className="px-4 py-3">
                       <span className={cn('text-[11px] px-2 py-0.5 rounded-full', eventColor(b.event_type))}>
@@ -293,19 +293,30 @@ export default function BookingsView() {
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1">
                           <button
-                            onClick={() => openEdit(b)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:bg-brand-50 hover:text-brand-600"
-                            aria-label={t('common.edit')}
+                            onClick={() => setDetailBooking(b)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:bg-violet-50 hover:text-[#6D28D9]"
+                            aria-label={t('bookingDetails.title')}
                           >
-                            <Pencil size={15} />
+                            <Eye size={15} />
                           </button>
-                          <button
-                            onClick={() => setDeleteTarget(b)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                            aria-label={t('common.delete')}
-                          >
-                            <Trash2 size={15} />
-                          </button>
+                          {canManage && (
+                            <>
+                              <button
+                                onClick={() => openEdit(b)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:bg-violet-50 hover:text-[#6D28D9]"
+                                aria-label={t('common.edit')}
+                              >
+                                <Pencil size={15} />
+                              </button>
+                              <button
+                                onClick={() => setDeleteTarget(b)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                                aria-label={t('common.delete')}
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     )}
@@ -317,7 +328,7 @@ export default function BookingsView() {
         )}
 
         {filtered.length > PAGE_SIZE && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-slate-100 text-sm">
             <span className="text-slate-500">
               {t('bookings.page')} {currentPage} {t('bookings.of')} {totalPages}
             </span>
@@ -349,6 +360,30 @@ export default function BookingsView() {
           onClose={closeForm}
         />
       )}
+
+      <BookingDetailsModal
+        booking={detailBooking}
+        onClose={() => setDetailBooking(null)}
+        onEdit={canManage ? (b) => { setDetailBooking(null); openEdit(b) } : undefined}
+        onPrint={(b) => {
+          const ok = printBookingReceipt(b, loadPrinterSettings(settings))
+          if (!ok) toast.error('Could not open print dialog')
+        }}
+        onDelete={
+          canManage
+            ? async (b) => {
+                try {
+                  await deleteBooking(b.id)
+                  toast.success(t('bookings.deleted'))
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : t('bookings.deleteError'))
+                  throw err
+                }
+              }
+            : undefined
+        }
+        currency={settings.currency}
+      />
 
       {canManage && (
       <Modal

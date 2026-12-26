@@ -24,20 +24,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       } = await supabase.auth.getUser()
 
       if (user) {
-        const data = await fetchAllData(supabase, user.id)
+        const { profileRole, ...data } = await fetchAllData(supabase, user.id)
         userId = user.id
         userEmail = user.email ?? null
         initialData = data
-
-        const { data: profileRow } = await supabase
-          .from('profiles')
-          .select('role, is_active, full_name')
-          .eq('id', user.id)
-          .maybeSingle()
-        if (profileRow) {
-          // Keep existing installs working if the team migration has not run yet.
-          userRole = normalizeRole((profileRow as { role?: unknown }).role, 'admin')
-        }
+        // Keep existing installs working if the team migration has not run yet.
+        userRole = normalizeRole(profileRole, 'admin')
       }
     } catch (err) {
       // Supabase is not available — fall back to demo mode consistently.
@@ -50,7 +42,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <Providers initialData={initialData} userId={userId} role={userRole}>
-      <AppShell userEmail={userEmail}>{children}</AppShell>
+      <AppShell userEmail={userEmail} role={userRole}>
+        {children}
+      </AppShell>
     </Providers>
   )
 }

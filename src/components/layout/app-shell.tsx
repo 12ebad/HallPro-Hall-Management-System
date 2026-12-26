@@ -10,11 +10,19 @@ import {
   PROFILE_UPDATED_EVENT,
   type ProfileSettings,
 } from '@/lib/preferences'
-import { useHallData } from '@/lib/store'
+import type { UserRole } from '@/lib/types'
 
-function Shell({ children, userEmail }: { children: React.ReactNode; userEmail: string | null }) {
-  const { settings } = useHallData()
+function Shell({
+  children,
+  userEmail,
+  role,
+}: {
+  children: React.ReactNode
+  userEmail: string | null
+  role: UserRole
+}) {
   const [profile, setProfile] = useState<ProfileSettings>(defaultProfile)
+  const [sidebarOpen, setSidebarOpen] = useState(true)
 
   useEffect(() => {
     const syncProfile = () => setProfile(loadProfile())
@@ -28,18 +36,19 @@ function Shell({ children, userEmail }: { children: React.ReactNode; userEmail: 
   }, [])
 
   return (
-    <div className="min-h-screen flex">
-      <Sidebar businessName={settings.business_name} />
+    <div className="min-h-screen flex bg-[#F6F7FB]">
+      {sidebarOpen && <Sidebar profileName={profile.name} photo={profile.photo} role={role} />}
       <div className="flex-1 min-w-0 flex flex-col">
         <Topbar
-          businessName={settings.business_name}
           userEmail={userEmail}
           profileName={profile.name}
           photo={profile.photo}
+          role={role}
+          onToggleSidebar={() => setSidebarOpen((v) => !v)}
         />
         <main className="flex-1 min-w-0 pb-24 md:pb-0">{children}</main>
       </div>
-      <MobileNav />
+      <MobileNav role={role} />
     </div>
   )
 }
@@ -47,9 +56,15 @@ function Shell({ children, userEmail }: { children: React.ReactNode; userEmail: 
 export default function AppShell({
   children,
   userEmail,
+  role,
 }: {
   children: React.ReactNode
   userEmail: string | null
+  role: UserRole
 }) {
-  return <Shell userEmail={userEmail}>{children}</Shell>
+  return (
+    <Shell userEmail={userEmail} role={role}>
+      {children}
+    </Shell>
+  )
 }

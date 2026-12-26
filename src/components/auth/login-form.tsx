@@ -17,6 +17,7 @@ export default function LoginForm({ inactive = false }: { inactive?: boolean }) 
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (loading) return
     setError('')
     setLoading(true)
 

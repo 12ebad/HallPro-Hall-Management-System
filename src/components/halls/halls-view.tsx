@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Plus, Pencil, Trash2, Building2, Users, MapPin } from 'lucide-react'
 import HallForm from '@/components/halls/hall-form'
 import Modal from '@/components/ui/modal'
@@ -20,6 +20,13 @@ export default function HallsView() {
   const [deleteTarget, setDeleteTarget] = useState<Hall | null>(null)
   const [deleting, setDeleting] = useState(false)
 
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('new') === '1') {
+      setEditing(null)
+      setFormOpen(true)
+    }
+  }, [])
+
   function openNew() {
     setEditing(null)
     setFormOpen(true)
@@ -30,7 +37,7 @@ export default function HallsView() {
   }
 
   async function confirmDelete() {
-    if (!deleteTarget) return
+    if (!deleteTarget || deleting) return
     setDeleting(true)
     try {
       await deleteHall(deleteTarget.id)
