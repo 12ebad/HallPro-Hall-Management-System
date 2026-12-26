@@ -270,7 +270,7 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
                   key={key}
                   onClick={() => setSelectedKey(key)}
                   className={cn(
-                    'min-h-[76px] cursor-pointer rounded-lg border p-1 text-left align-top transition sm:min-h-[96px] sm:rounded-xl sm:p-1.5',
+                    'min-h-[110px] cursor-pointer rounded-lg border p-1 text-left align-top transition sm:min-h-[140px] sm:rounded-xl sm:p-2',
                     inMonth
                       ? 'border-[#F0F1F6] bg-white hover:border-violet-200 hover:bg-[#FBFAFF]'
                       : 'border-transparent bg-transparent opacity-50',
@@ -298,8 +298,8 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
                     </button>
                   </div>
                   <div className="space-y-1">
-                    {dayBookings.slice(0, 2).map((b) => renderPill(b))}
-                    {dayBookings.length > 2 && (
+                    {dayBookings.slice(0, 3).map((b) => renderPill(b))}
+                    {dayBookings.length > 3 && (
                       <div className="truncate pl-0.5 text-[9px] font-medium text-slate-400 sm:pl-1 sm:text-[10px]">
                         +{dayBookings.length - 2}
                         <span className="hidden sm:inline"> {t('calendar.more')}</span>
@@ -321,7 +321,7 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
             const isToday = key === todayKey
             const selected = key === selectedKey
             return (
-              <div key={key} className="min-h-[110px] rounded-xl border border-[#F0F1F6] p-2 sm:min-h-[170px]">
+              <div key={key} className="min-h-[140px] rounded-xl border border-[#F0F1F6] p-2 sm:min-h-[200px]">
                 <button
                   type="button"
                   onClick={() => setSelectedKey(key)}

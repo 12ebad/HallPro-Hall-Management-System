@@ -79,14 +79,14 @@ export default function DashboardPage() {
   }, [bookings, payments])
 
   return (
-    <div className="space-y-4 p-4 md:px-6 md:py-4">
+    <div className="space-y-2 p-2 md:px-4 md:py-2">
       <StatsCards stats={stats} currency={settings.currency} />
 
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-2 xl:grid-cols-3">
         <div className="min-w-0 xl:col-span-2">
           <BookingCalendar bookings={enriched} />
         </div>
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-2">
           <UpcomingBookings bookings={enriched} />
           <QuickActions />
           <HallStatus />
