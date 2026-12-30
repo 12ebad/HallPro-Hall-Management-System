@@ -98,7 +98,7 @@ export default function PricingView() {
 
             return (
               <div key={hall.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-                <div className="p-5 border-b border-slate-100 bg-gradient-to-r from-brand-50 to-white dark:border-slate-700 dark:from-slate-800 dark:to-slate-900">
+                <div className="p-4 border-b border-slate-100 bg-gradient-to-r from-brand-50 to-white dark:border-slate-700 dark:from-slate-800 dark:to-slate-900 sm:p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -128,7 +128,7 @@ export default function PricingView() {
                   </div>
                 </div>
 
-                <div className="p-5 space-y-3">
+                <div className="p-4 space-y-3 sm:p-5">
                   {sortedRules.length === 0 ? (
                     <p className="text-xs text-slate-400 py-2 text-center">{t('pricing.noRules')}</p>
                   ) : (
@@ -159,7 +159,7 @@ export default function PricingView() {
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
-                              <span className="text-xs font-semibold text-slate-800 truncate">
+                              <span className="break-words text-xs font-semibold leading-snug text-slate-800">
                                 {ruleTitle(rule)}
                               </span>
                               {rule.day_type === 'weekend' && (

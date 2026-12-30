@@ -41,7 +41,7 @@ export default function Modal({
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[61] flex items-center justify-center p-4"
+          className="fixed inset-0 z-[61] flex items-center justify-center p-2.5 sm:p-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -54,13 +54,13 @@ export default function Modal({
             exit={{ opacity: 0 }}
           />
           <motion.div
-            className={`relative flex max-h-[90vh] w-full ${maxWidth} flex-col overflow-hidden rounded-2xl border border-white/70 bg-white shadow-soft`}
+            className={`relative flex max-h-[85dvh] w-full ${maxWidth} flex-col overflow-hidden rounded-2xl border border-white/70 bg-white shadow-soft sm:max-h-[90vh]`}
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-5 sm:py-4">
               <div className="min-w-0">
                 <h3 className="truncate text-base font-bold text-slate-900">{title}</h3>
                 {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
@@ -74,9 +74,9 @@ export default function Modal({
                 <X size={18} />
               </button>
             </div>
-            <div className="overflow-y-auto px-5 py-4">{children}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">{children}</div>
             {footer && (
-              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 px-5 py-3.5">
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 px-4 py-3 sm:px-5 sm:py-3.5">
                 {footer}
               </div>
             )}

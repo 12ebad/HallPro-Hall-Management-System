@@ -228,7 +228,8 @@ export default function BookingsView() {
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-sm min-w-[860px]">
               <thead>
                 <tr className="text-left text-slate-500 border-b border-slate-100 bg-slate-50/60">
@@ -310,6 +311,87 @@ export default function BookingsView() {
               </tbody>
             </table>
           </div>
+
+          <div className="divide-y divide-slate-100 md:hidden">
+            {pageRows.map((b) => (
+              <div key={b.id} className="space-y-3 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate font-semibold text-slate-800">
+                        {b.customer_name || '—'}
+                      </span>
+                      <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold', statusColor(b.status))}>
+                        {t('status.' + b.status)}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-slate-400">{b.customer_phone}</div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      onClick={() => setDetailBooking(b)}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-50 text-slate-500 active:bg-violet-50"
+                      aria-label={t('bookingDetails.title')}
+                    >
+                      <Eye size={15} />
+                    </button>
+                    {canManage && (
+                      <>
+                        <button
+                          onClick={() => openEdit(b)}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-50 text-slate-500 active:bg-violet-50"
+                          aria-label={t('common.edit')}
+                        >
+                          <Pencil size={15} />
+                        </button>
+                        <button
+                          onClick={() => setDeleteTarget(b)}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-rose-500"
+                          aria-label={t('common.delete')}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 rounded-xl bg-[#F8F9FC] p-3 text-xs">
+                  <div>
+                    <div className="text-[10px] font-medium text-slate-400">{t('payments.date')}</div>
+                    <div className="mt-0.5 font-medium text-slate-700">{formatDate(b.event_date)}</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-medium text-slate-400">{t('bookings.event')}</div>
+                    <div className="mt-0.5 truncate font-medium text-slate-700">{b.hall?.name ?? '—'}</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-medium text-slate-400">{t('bookings.eventType')}</div>
+                    <span className={cn('mt-0.5 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold', eventColor(b.event_type))}>
+                      {t('event.' + b.event_type)}
+                    </span>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-medium text-slate-400">{t('bookings.time')}</div>
+                    <div className="mt-0.5 font-medium text-slate-700">{b.start_time} – {b.end_time}</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-medium text-slate-400">{t('bookings.total')}</div>
+                    <div className="mt-0.5 font-semibold text-slate-800">{formatCurrency(b.total_amount, settings.currency)}</div>
+                  </div>
+                  {canManage && (
+                    <div>
+                      <div className="text-[10px] font-medium text-slate-400">{t('bookings.balance')}</div>
+                      <div className={cn('mt-0.5 font-semibold', (b.balance ?? 0) > 0 ? 'text-rose-600' : 'text-emerald-600')}>
+                        {formatCurrency(b.balance ?? 0, settings.currency)}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+          </>
         )}
 
         {filtered.length > PAGE_SIZE && (

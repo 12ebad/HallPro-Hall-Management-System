@@ -94,7 +94,7 @@ function StatsCards({
   }
 
   return (
-    <div className="grid grid-cols-4 gap-2 sm:gap-3">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {stats.map((s) => {
         const tone = tones[s.icon]
         const Icon = s.icon === 'profit' && s.value < 0 ? TrendingDown : tone.Icon
@@ -105,31 +105,13 @@ function StatsCards({
             key={s.label}
             style={{ '--card-glow': tone.glow } as CSSProperties}
             className={cn(
-              'group relative min-w-0 overflow-hidden rounded-xl border p-2.5 shadow-card transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_20px_38px_-16px_var(--card-glow)] sm:p-3.5',
+              'group relative min-w-0 overflow-hidden rounded-xl border p-3 shadow-card transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_20px_38px_-16px_var(--card-glow)] sm:p-3.5',
               tone.card
             )}
           >
             <div className="flex items-start justify-between gap-1.5 sm:gap-2">
-              <div className="min-w-0">
-                <div className={cn('truncate text-[9px] font-semibold leading-tight sm:text-[11px]', tone.label)}>
-                  {t(s.label)}
-                </div>
-                <div
-                  className={cn(
-                    'mt-1.5 truncate text-[12px] font-bold leading-none tracking-tight tabular-nums sm:text-[20px]',
-                    tone.value
-                  )}
-                >
-                  {isCurrency ? (
-                    <span>
-                      {isEarnings && earningsHidden
-                        ? `${currency || 'PKR'} ••••••`
-                        : formatCurrency(s.value, currency)}
-                    </span>
-                  ) : (
-                    <AnimatedNumber value={s.value} />
-                  )}
-                </div>
+              <div className={cn('min-h-[28px] min-w-0 text-[11px] font-semibold leading-tight sm:min-h-0 sm:text-xs', tone.label)}>
+                {t(s.label)}
               </div>
               {isEarnings ? (
                 <button
@@ -139,21 +121,37 @@ function StatsCards({
                   aria-pressed={!earningsHidden}
                   title={earningsHidden ? t('dashboard.showEarnings') : t('dashboard.hideEarnings')}
                   className={cn(
-                    'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg shadow-sm transition hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]/40 sm:h-9 sm:w-9',
+                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg shadow-sm transition hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]/40 sm:h-9 sm:w-9',
                     tone.iconWrap
                   )}
                 >
-                  {earningsHidden ? <Eye size={14} strokeWidth={2} /> : <EyeOff size={14} strokeWidth={2} />}
+                  {earningsHidden ? <Eye size={15} strokeWidth={2} /> : <EyeOff size={15} strokeWidth={2} />}
                 </button>
               ) : (
                 <div
                   className={cn(
-                    'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg shadow-sm transition-transform duration-300 ease-out group-hover:scale-110 sm:h-9 sm:w-9',
+                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg shadow-sm transition-transform duration-300 ease-out group-hover:scale-110 sm:h-9 sm:w-9',
                     tone.iconWrap
                   )}
                 >
-                  <Icon size={14} strokeWidth={2} />
+                  <Icon size={15} strokeWidth={2} />
                 </div>
+              )}
+            </div>
+            <div
+              className={cn(
+                'mt-1.5 whitespace-nowrap text-base font-bold leading-none tracking-tight tabular-nums sm:mt-2 sm:text-xl',
+                tone.value
+              )}
+            >
+              {isCurrency ? (
+                <span>
+                  {isEarnings && earningsHidden
+                    ? `${currency || 'PKR'} ••••••`
+                    : formatCurrency(s.value, currency)}
+                </span>
+              ) : (
+                <AnimatedNumber value={s.value} />
               )}
             </div>
             <span

@@ -281,7 +281,8 @@ export default function TeamUsersView() {
             <p className="text-sm text-slate-400">{t('team.noUsers')}</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[680px] text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/60 text-left text-slate-500 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-400">
@@ -399,6 +400,111 @@ export default function TeamUsersView() {
               </tbody>
             </table>
           </div>
+
+          <div className="divide-y divide-slate-100 md:hidden dark:divide-slate-800">
+            {users.map((user) => {
+              const isSelf = user.id === currentUserId
+              const isUpdating = updatingId === user.id
+              const displayName = user.full_name.trim() || user.email || '—'
+              return (
+                <div key={user.id} className="space-y-3 p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">
+                      {initials(user.full_name, user.email)}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate font-semibold text-slate-800 dark:text-slate-100">
+                          {displayName}
+                        </span>
+                        {isSelf && (
+                          <span className="shrink-0 rounded-full bg-brand-50 px-1.5 py-0.5 text-[10px] font-medium text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">
+                            {t('team.you')}
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-400 dark:text-slate-500">
+                        <Mail size={11} className="shrink-0" />
+                        <span className="truncate">{user.email || '—'}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 rounded-xl bg-[#F8F9FC] p-3 dark:bg-slate-800/50">
+                    <div>
+                      <div className="text-[10px] font-medium text-slate-400">{t('team.role')}</div>
+                      <div className="mt-1.5 flex items-center gap-2">
+                        <span
+                          className={cn(
+                            'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium',
+                            roleBadgeClass[user.role]
+                          )}
+                        >
+                          <ShieldCheck size={11} />
+                          {t('roles.' + user.role)}
+                        </span>
+                        <Select
+                          value={user.role}
+                          disabled={isSelf || isUpdating || isDemo}
+                          onChange={(e) =>
+                            void updateUser(user, { role: normalizeRole(e.target.value, 'manager') })
+                          }
+                          aria-label={`${t('team.role')}: ${displayName}`}
+                          className="min-w-0 flex-1 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {[...USER_ROLES, ...(user.role === 'staff' ? (['staff'] as UserRole[]) : [])].map((r) => (
+                            <option key={r} value={r}>
+                              {t('roles.' + r)}
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-medium text-slate-400">{t('team.status')}</div>
+                      <div className="mt-1.5 flex items-center gap-2.5">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={user.is_active}
+                          aria-label={`${t('team.status')}: ${displayName}`}
+                          disabled={isSelf || isUpdating || isDemo}
+                          onClick={() => void updateUser(user, { is_active: !user.is_active })}
+                          className={cn(
+                            'relative h-5 w-9 shrink-0 rounded-full transition disabled:cursor-not-allowed disabled:opacity-50',
+                            user.is_active ? 'bg-brand-600' : 'bg-slate-300 dark:bg-slate-600'
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all',
+                              user.is_active ? 'left-[18px]' : 'left-0.5'
+                            )}
+                          />
+                        </button>
+                        <span
+                          className={cn(
+                            'inline-flex items-center gap-1 text-xs font-medium',
+                            user.is_active
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-slate-400 dark:text-slate-500'
+                          )}
+                        >
+                          {isUpdating ? (
+                            <Loader2 size={12} className="animate-spin" />
+                          ) : user.is_active ? (
+                            <Check size={12} />
+                          ) : null}
+                          {user.is_active ? t('team.active') : t('team.inactive')}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          </>
         )}
       </section>
 

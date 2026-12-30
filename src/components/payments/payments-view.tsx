@@ -123,28 +123,28 @@ export default function PaymentsView() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
-          <div className="flex items-center gap-2 text-xs font-medium text-emerald-700">
-            <TrendingUp size={14} /> {t('payments.totalCollected')}
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-4">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 p-3.5 sm:block sm:p-4">
+          <div className="flex min-w-0 items-center gap-2 text-[11px] font-medium text-emerald-700 sm:text-xs">
+            <TrendingUp size={14} className="shrink-0" /> {t('payments.totalCollected')}
           </div>
-          <div className="mt-2 text-2xl font-bold text-emerald-900">
+          <div className="whitespace-nowrap text-base font-bold text-emerald-900 sm:mt-2 sm:text-2xl">
             {formatCurrency(collected, settings.currency)}
           </div>
         </div>
-        <div className="rounded-2xl border border-brand-100 bg-brand-50 p-4">
-          <div className="flex items-center gap-2 text-xs font-medium text-brand-700">
-            <Wallet size={14} /> {t('payments.totalBilled')}
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-brand-100 bg-brand-50 p-3.5 sm:block sm:p-4">
+          <div className="flex min-w-0 items-center gap-2 text-[11px] font-medium text-brand-700 sm:text-xs">
+            <Wallet size={14} className="shrink-0" /> {t('payments.totalBilled')}
           </div>
-          <div className="mt-2 text-2xl font-bold text-brand-900">
+          <div className="whitespace-nowrap text-base font-bold text-brand-900 sm:mt-2 sm:text-2xl">
             {formatCurrency(billed, settings.currency)}
           </div>
         </div>
-        <div className="rounded-2xl border border-rose-100 bg-rose-50 p-4">
-          <div className="flex items-center gap-2 text-xs font-medium text-rose-700">
-            <AlertCircle size={14} /> {t('payments.outstanding')}
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-100 bg-rose-50 p-3.5 sm:block sm:p-4">
+          <div className="flex min-w-0 items-center gap-2 text-[11px] font-medium text-rose-700 sm:text-xs">
+            <AlertCircle size={14} className="shrink-0" /> {t('payments.outstanding')}
           </div>
-          <div className="mt-2 text-2xl font-bold text-rose-900">
+          <div className="whitespace-nowrap text-base font-bold text-rose-900 sm:mt-2 sm:text-2xl">
             {formatCurrency(outstanding, settings.currency)}
           </div>
         </div>
@@ -178,7 +178,8 @@ export default function PaymentsView() {
         {pendingBookings.length === 0 ? (
           <p className="py-8 text-center text-sm text-slate-400">{t('payments.noPending')}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[760px] text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/60 text-left text-slate-500 dark:border-slate-700 dark:bg-slate-800/40">
@@ -230,6 +231,59 @@ export default function PaymentsView() {
               </tbody>
             </table>
           </div>
+
+          <div className="divide-y divide-amber-100/70 md:hidden dark:divide-slate-800">
+            {pendingBookings.map((b) => (
+              <div key={b.id} className="space-y-3 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold text-slate-800 dark:text-slate-100">
+                      {b.customer_name}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-slate-400">{b.customer_phone}</div>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                    {t('event.' + b.event_type)}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                  <span>{b.hall?.name ?? t('calendar.hallLabel')}</span>
+                  <span>·</span>
+                  <span>{formatDate(b.event_date)}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 rounded-xl bg-[#F8F9FC] p-3 text-xs dark:bg-slate-800/50">
+                  <div>
+                    <div className="text-[10px] text-slate-400">{t('bookings.total')}</div>
+                    <div className="mt-0.5 font-semibold text-slate-700 dark:text-slate-200">
+                      {formatCurrency(b.total_amount, settings.currency)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-slate-400">{t('payments.paid')}</div>
+                    <div className="mt-0.5 font-semibold text-emerald-600">
+                      {formatCurrency(b.paid ?? 0, settings.currency)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-slate-400">{t('payments.remaining')}</div>
+                    <div className="mt-0.5 font-semibold text-rose-600">
+                      {formatCurrency(b.balance ?? 0, settings.currency)}
+                    </div>
+                  </div>
+                </div>
+                {canManage && (
+                  <Button
+                    type="button"
+                    className="w-full py-2 text-xs"
+                    onClick={() => openPaymentForm(b.id)}
+                  >
+                    <Plus size={14} /> {t('payments.addPayment')}
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+          </>
         )}
       </section>
 
@@ -245,7 +299,8 @@ export default function PaymentsView() {
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[760px] text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/60 text-left text-slate-500 dark:border-slate-700 dark:bg-slate-800/40">
@@ -304,6 +359,51 @@ export default function PaymentsView() {
               </tbody>
             </table>
           </div>
+
+          <div className="divide-y divide-slate-100 md:hidden dark:divide-slate-800">
+            {filtered.map((p) => (
+              <div key={p.id} className="space-y-2.5 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold text-slate-800 dark:text-slate-100">
+                      {p.booking?.customer_name || '—'}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-slate-400">
+                      {p.booking?.customer_phone} · {formatDate(p.payment_date)}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span className="whitespace-nowrap text-sm font-bold text-emerald-600">
+                      {formatCurrency(p.amount, settings.currency)}
+                    </span>
+                    {canManage && (
+                      <button
+                        onClick={() => setDeleteTarget(p)}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-rose-500"
+                        aria-label={t('common.delete')}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  {p.booking
+                    ? `${p.hall?.name ?? t('calendar.hallLabel')} · ${t('event.' + p.booking.event_type)} · ${formatDate(p.booking.event_date)}`
+                    : '—'}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    {t('method.' + p.method)}
+                  </span>
+                  {p.notes && (
+                    <span className="min-w-0 truncate text-[11px] text-slate-400">{p.notes}</span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+          </>
         )}
       </div>
 

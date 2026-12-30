@@ -92,7 +92,8 @@ export default function StaffView() {
             <p className="text-sm text-slate-400">{t('staff.noStaff')}</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[720px] text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/60 text-left text-slate-500 dark:border-slate-700 dark:bg-slate-800/40">
@@ -159,6 +160,68 @@ export default function StaffView() {
               </tbody>
             </table>
           </div>
+
+          <div className="divide-y divide-slate-100 md:hidden dark:divide-slate-800">
+            {filtered.map((s) => (
+              <div key={s.id} className="space-y-3 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate font-semibold text-slate-800 dark:text-slate-100">
+                        {s.name}
+                      </span>
+                      <span
+                        className={cn(
+                          'rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                          s.is_active
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : 'bg-slate-100 text-slate-500'
+                        )}
+                      >
+                        {s.is_active ? t('staff.active') : t('staff.inactive')}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      {s.phone || '—'}
+                    </div>
+                  </div>
+                  {canManage && (
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        onClick={() => openEdit(s)}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-50 text-slate-500 active:bg-violet-50"
+                        aria-label={t('common.edit')}
+                      >
+                        <Pencil size={15} />
+                      </button>
+                      <button
+                        onClick={() => setDeleteTarget(s)}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-rose-500"
+                        aria-label={t('common.delete')}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F8F9FC] p-3 text-xs dark:bg-slate-800/50">
+                  <div>
+                    <div className="text-[10px] text-slate-400">{t('staff.role')}</div>
+                    <span className="mt-1 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                      {t('staff.role.' + s.role)}
+                    </span>
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-slate-400">{t('staff.salary')}</div>
+                    <div className="mt-0.5 font-semibold text-slate-700 dark:text-slate-200">
+                      {formatCurrency(s.monthly_salary, settings.currency)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          </>
         )}
       </div>
 

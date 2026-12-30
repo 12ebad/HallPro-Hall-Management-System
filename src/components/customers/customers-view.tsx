@@ -103,7 +103,8 @@ export default function CustomersView() {
             <p className="text-sm text-slate-400">{t('customers.noCustomers')}</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/60 text-left text-slate-500 dark:border-slate-700 dark:bg-slate-800/40">
@@ -149,6 +150,47 @@ export default function CustomersView() {
               </tbody>
             </table>
           </div>
+
+          <div className="divide-y divide-slate-100 md:hidden dark:divide-slate-800">
+            {rows.map((c) => (
+              <div key={c.id} className="space-y-3 p-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700">
+                    {c.full_name
+                      .split(' ')
+                      .map((n) => n[0])
+                      .slice(0, 2)
+                      .join('')
+                      .toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold text-slate-800 dark:text-slate-100">
+                      {c.full_name}
+                    </div>
+                    <div className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                      <Phone size={12} className="shrink-0 text-slate-400" />
+                      {c.phone || '—'}
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F8F9FC] p-3 text-xs dark:bg-slate-800/50">
+                  <div>
+                    <div className="text-[10px] text-slate-400">{t('customers.totalBookings')}</div>
+                    <div className="mt-0.5 font-semibold text-slate-700 dark:text-slate-200">
+                      {c.totalBookings}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-slate-400">{t('customers.totalPaid')}</div>
+                    <div className="mt-0.5 font-semibold text-emerald-600">
+                      {formatCurrency(c.totalPaid, settings.currency)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          </>
         )}
       </div>
     </div>

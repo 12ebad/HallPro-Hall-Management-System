@@ -57,6 +57,7 @@ export default function Topbar({
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
   const profileRef = useRef<HTMLDivElement>(null)
@@ -67,6 +68,7 @@ export default function Topbar({
 
   useEffect(() => {
     setProfileOpen(false)
+    setMobileSearchOpen(false)
   }, [pathname])
 
   useEffect(() => {
@@ -90,6 +92,7 @@ export default function Topbar({
   function submitSearch(e: React.FormEvent) {
     e.preventDefault()
     const q = query.trim()
+    setMobileSearchOpen(false)
     router.push(q ? `/bookings?q=${encodeURIComponent(q)}` : '/bookings')
   }
 
@@ -117,7 +120,7 @@ export default function Topbar({
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-[#ECEEF5] bg-white">
-        <div className="flex h-16 items-center gap-2.5 px-3.5 sm:gap-3 sm:px-4 md:h-[72px] md:px-6">
+        <div className="flex h-16 items-center gap-2 px-3 sm:gap-3 sm:px-4 md:h-[72px] md:px-6">
           <button
             type="button"
             onClick={handleMenuClick}
@@ -127,11 +130,11 @@ export default function Topbar({
             <Menu size={21} />
           </button>
 
-          <h1 className="hidden shrink-0 truncate text-lg font-bold text-slate-900 sm:block">
+          <h1 className="min-w-0 flex-1 truncate text-base font-bold text-slate-900 sm:flex-none sm:text-lg">
             {t(pageTitleKey)}
           </h1>
 
-          <form onSubmit={submitSearch} className="min-w-0 flex-1 max-w-xl">
+          <form onSubmit={submitSearch} className="hidden min-w-0 flex-1 max-w-xl sm:block">
             <div className="relative min-w-0">
               <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
@@ -144,7 +147,17 @@ export default function Topbar({
             </div>
           </form>
 
-          <div className="ml-auto flex items-center gap-1.5 md:gap-2.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2 md:gap-2.5">
+            <button
+              type="button"
+              onClick={() => setMobileSearchOpen((v) => !v)}
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition hover:bg-[#F6F7FB] sm:hidden"
+              aria-label={mobileSearchOpen ? t('common.close') : t('common.search')}
+              aria-expanded={mobileSearchOpen}
+            >
+              {mobileSearchOpen ? <X size={19} /> : <Search size={19} />}
+            </button>
+
             <button
               type="button"
               onClick={() => setLanguage(language === 'en' ? 'ur' : 'en')}
@@ -158,7 +171,7 @@ export default function Topbar({
 
             <button
               type="button"
-              className="relative flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition hover:bg-[#F6F7FB]"
+              className="relative hidden h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition hover:bg-[#F6F7FB] sm:flex"
               aria-label="Notifications"
               title="Notifications"
             >
@@ -241,6 +254,22 @@ export default function Topbar({
             </div>
           </div>
         </div>
+
+        {mobileSearchOpen && (
+          <form onSubmit={submitSearch} className="border-t border-[#ECEEF5] px-3 py-2.5 sm:hidden">
+            <div className="relative">
+              <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search bookings, customers..."
+                aria-label={t('common.search')}
+                autoFocus
+                className="w-full min-w-0 rounded-xl border border-violet-200 bg-[#F6F7FB] py-2.5 pl-9 pr-3 text-base text-slate-700 placeholder:text-slate-400 focus:border-violet-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-100"
+              />
+            </div>
+          </form>
+        )}
       </header>
 
       {open && (

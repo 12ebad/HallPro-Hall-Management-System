@@ -254,7 +254,7 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
           <h3 className="ml-1 text-sm font-bold text-slate-900 dark:text-slate-100">{title}</h3>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold">
+        <div className="flex flex-wrap items-center gap-1.5 text-[9px] font-semibold sm:gap-2 sm:text-[10px]">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-2.5 py-1 text-violet-700">
             <span className="h-1.5 w-1.5 rounded-full bg-violet-500" /> {t('calendar.booked')}
           </span>
@@ -295,7 +295,7 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
                   key={key}
                   onClick={() => setSelectedKey(key)}
                   className={cn(
-                    'min-h-[84px] cursor-pointer rounded-lg border p-1 text-left align-top transition',
+                    'min-h-[58px] cursor-pointer rounded-lg border p-1 text-left align-top transition sm:min-h-[84px] sm:p-1.5',
                     inMonth
                       ? isBooked
                         ? 'border-violet-200 bg-violet-50 hover:border-violet-300 hover:bg-violet-100/70'
@@ -327,12 +327,37 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
                       {d.getDate()}
                     </button>
                     {isBooked && inMonth && (
-                      <span className="ml-auto mt-0.5 rounded-full bg-violet-200/70 px-1.5 text-[8px] font-bold text-violet-800">
+                      <span className="ml-auto mt-0.5 hidden rounded-full bg-violet-200/70 px-1.5 text-[8px] font-bold text-violet-800 sm:inline-flex">
                         {dayBookings.length}
                       </span>
                     )}
                   </div>
-                  <div className="space-y-0.5">
+                  {dayBookings.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-0.5 px-0.5 pt-0.5 sm:hidden">
+                      {dayBookings.slice(0, 3).map((b) => {
+                        const kind = bookingKind(b)
+                        return (
+                          <span
+                            key={b.id}
+                            className={cn(
+                              'h-1.5 w-1.5 rounded-full',
+                              kind === 'night'
+                                ? 'bg-violet-500'
+                                : kind === 'day'
+                                  ? 'bg-emerald-500'
+                                  : 'bg-orange-500'
+                            )}
+                          />
+                        )
+                      })}
+                      {dayBookings.length > 3 && (
+                        <span className="text-[8px] font-semibold leading-none text-slate-400">
+                          +{dayBookings.length - 3}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  <div className="hidden space-y-0.5 sm:block">
                     {dayBookings.slice(0, 2).map((b) => renderPill(b, true))}
                     {dayBookings.length > 2 && (
                       <div className="truncate pl-0.5 text-[9px] font-medium text-slate-400">
@@ -360,7 +385,7 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
                 key={key}
                 onClick={() => setSelectedKey(key)}
                 className={cn(
-                  'min-h-[140px] cursor-pointer rounded-xl border p-2 transition sm:min-h-[200px]',
+                  'cursor-pointer rounded-xl border p-2 transition sm:min-h-[200px]',
                   isBooked ? 'border-violet-200 bg-violet-50' : 'border-emerald-100 bg-emerald-50/40',
                   selected && 'ring-2 ring-[#6D28D9]'
                 )}
@@ -413,7 +438,7 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
                     onClick={() => openDetails(b)}
                     className="flex w-full items-center gap-3 rounded-xl border border-[#F0F1F6] p-3 text-left transition hover:border-violet-200 hover:bg-[#FBFAFF]"
                   >
-                    <div className="w-20 shrink-0 text-[11px] font-semibold text-slate-500 sm:w-24 sm:text-xs">
+                    <div className="w-[92px] shrink-0 whitespace-nowrap text-[11px] font-semibold text-slate-500 sm:w-24 sm:text-xs">
                       {b.start_time} – {b.end_time}
                     </div>
                     <div className="min-w-0 flex-1">
