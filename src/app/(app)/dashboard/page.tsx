@@ -19,7 +19,7 @@ export default function DashboardPage() {
     [bookings, halls, payments]
   )
 
-  const stats: StatItem[] = useMemo(() => {
+  const totals = useMemo(() => {
     const today = todayISO()
     const active = bookings.filter((b) => b.status !== 'Cancelled')
 
@@ -41,16 +41,26 @@ export default function DashboardPage() {
     const totalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0)
     const netProfit = revenue - totalExpenses
 
-    return [
-      { label: 'dashboard.totalBookings', value: total, trend: 0, icon: 'total' },
-      { label: 'dashboard.todayBookings', value: todayCount, trend: 0, icon: 'today' },
-      { label: 'dashboard.upcomingBookings', value: upcoming, trend: 0, icon: 'upcoming' },
-      { label: 'dashboard.totalRevenue', value: revenue, trend: 0, icon: 'revenue' },
-      { label: 'dashboard.pendingPayments', value: pendingPayments, trend: 0, icon: 'pending' },
-      { label: 'dashboard.totalExpenses', value: totalExpenses, trend: 0, icon: 'expenses' },
-      { label: 'dashboard.netProfit', value: netProfit, trend: 0, icon: 'profit' },
-    ]
+    return {
+      totalBookings: total,
+      todayBookings: todayCount,
+      upcomingBookings: upcoming,
+      totalRevenue: revenue,
+      pendingPayments,
+      totalExpenses,
+      netProfit,
+    }
   }, [bookings, payments, expenses])
+
+  const stats: StatItem[] = useMemo(
+    () => [
+      { label: 'dashboard.totalBookings', value: totals.totalBookings, trend: 0, icon: 'total' },
+      { label: 'dashboard.todayBookings', value: totals.todayBookings, trend: 0, icon: 'today' },
+      { label: 'dashboard.upcomingBookings', value: totals.upcomingBookings, trend: 0, icon: 'upcoming' },
+      { label: 'dashboard.earnings', value: totals.netProfit, trend: 0, icon: 'profit' },
+    ],
+    [totals]
+  )
 
   return (
     <div className="space-y-4 p-4 md:px-6 md:py-4">
