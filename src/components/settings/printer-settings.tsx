@@ -2,19 +2,23 @@
 
 import { useEffect, useState } from 'react'
 import { Check, Info, Printer, RotateCcw } from 'lucide-react'
-import { Button, Input, Label } from '@/components/ui/field'
+import { Button, Input, Label, Select } from '@/components/ui/field'
 import { useToast } from '@/components/ui/toast'
 import { useHallData } from '@/lib/store'
 import {
+  buildSampleReceiptData,
   hasLastReceipt,
   loadLastReceipt,
   loadPrinterSettings,
-  printTestReceipt,
+  printHtml,
   reprintLastReceipt,
+  renderReceiptHtml,
   savePrinterSettings,
+  type PaperTypeOption,
   type PrinterSettings,
 } from '@/lib/printer'
 import { cn } from '@/lib/utils'
+import ReceiptPreview from '@/components/receipt/ReceiptPreview'
 
 function Toggle({
   checked,
@@ -54,6 +58,8 @@ export default function PrinterSettingsSection() {
   const [saved, setSaved] = useState(false)
   const [hasLast, setHasLast] = useState(false)
   const [lastLabel, setLastLabel] = useState('')
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [previewHtml, setPreviewHtml] = useState('')
 
   useEffect(() => {
     const loaded = loadPrinterSettings(settings)
@@ -83,8 +89,16 @@ export default function PrinterSettingsSection() {
 
   function testPrint() {
     savePrinterSettings(printer)
-    const ok = printTestReceipt(printer)
+    const data = buildSampleReceiptData()
+    const html = renderReceiptHtml(data, printer, printer.paperType)
+    setPreviewHtml(html)
+    setPreviewOpen(true)
+  }
+
+  function handlePreviewPrint() {
+    const ok = printHtml(previewHtml)
     if (!ok) toast.error('Could not open print dialog')
+    setPreviewOpen(false)
   }
 
   function reprint() {
@@ -100,15 +114,27 @@ export default function PrinterSettingsSection() {
         </span>
         <div>
           <h2 className="text-sm font-bold text-slate-900">Printer Settings</h2>
-          <p className="text-xs text-slate-500">58mm thermal receipt printer</p>
+          <p className="text-xs text-slate-500">
+            {printer.paperType === 'a4' ? 'A4 size paper' : 'Thermal receipt printer'}
+          </p>
         </div>
       </div>
 
       <div className="space-y-4 p-4 sm:p-5">
         <div>
-          <Label htmlFor="printer-paper-width">Paper Width</Label>
-          <Input id="printer-paper-width" value="58mm" readOnly aria-readonly="true" className="bg-[#F6F7FB] font-semibold text-slate-600" />
-          <p className="mt-1 text-[11px] text-slate-400">Fixed at 58mm thermal paper.</p>
+          <Label htmlFor="printer-paper-type">Paper Type</Label>
+          <Select
+            id="printer-paper-type"
+            value={printer.paperType}
+            onChange={(e) => update('paperType', e.target.value as PaperTypeOption)}
+          >
+            <option value="58mm">58mm Thermal</option>
+            <option value="80mm">80mm Thermal</option>
+            <option value="a4">A4</option>
+          </Select>
+          <p className="mt-1 text-[11px] text-slate-400">
+            {printer.paperType === 'a4' ? 'Full page print' : `${printer.paperType} thermal paper width`}
+          </p>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -177,6 +203,15 @@ export default function PrinterSettingsSection() {
           <span>Printer print dialog me select karein, usko Windows me default set kar dein</span>
         </div>
       </div>
+
+      {previewOpen && (
+        <ReceiptPreview
+          open={previewOpen}
+          onClose={() => setPreviewOpen(false)}
+          html={previewHtml}
+          onPrint={handlePreviewPrint}
+        />
+      )}
     </section>
   )
 }

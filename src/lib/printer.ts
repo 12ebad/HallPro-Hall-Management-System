@@ -1,11 +1,14 @@
 import type { BookingWithRelations } from './types'
 import { bookingAdvancePaid, bookingPaymentStatus, formatDate, todayISO } from './utils'
 
+export type PaperTypeOption = '58mm' | '80mm' | 'a4'
+
 export interface PrinterSettings {
   hallName: string
   phone: string
   address: string
   autoPrint: boolean
+  paperType: PaperTypeOption
 }
 
 export interface ReceiptExtraItem {
@@ -16,6 +19,7 @@ export interface ReceiptExtraItem {
 export interface ReceiptData {
   receiptNo: string
   printedAt: string
+  hallName?: string
   customerName: string
   customerPhone: string
   bookingDate: string
@@ -60,6 +64,7 @@ export function loadPrinterSettings(fallback?: {
     phone: fallback?.contact_number || '',
     address: fallback?.address || '',
     autoPrint: false,
+    paperType: '58mm',
   }
   if (!canUseStorage()) return defaults
   try {
@@ -71,6 +76,10 @@ export function loadPrinterSettings(fallback?: {
       phone: typeof parsed.phone === 'string' ? parsed.phone : defaults.phone,
       address: typeof parsed.address === 'string' ? parsed.address : defaults.address,
       autoPrint: typeof parsed.autoPrint === 'boolean' ? parsed.autoPrint : false,
+      paperType:
+        parsed.paperType === '58mm' || parsed.paperType === '80mm' || parsed.paperType === 'a4'
+          ? parsed.paperType
+          : defaults.paperType,
     }
   } catch {
     return defaults
@@ -135,6 +144,7 @@ export function buildReceiptData(booking: BookingWithRelations): ReceiptData {
   return {
     receiptNo: makeReceiptNumber(booking.id, booking.event_date),
     printedAt: formatPrintedAt(),
+    hallName: booking.hall?.name || '',
     customerName: booking.customer_name || 'Customer',
     customerPhone: booking.customer_phone || '',
     bookingDate: booking.event_date,
@@ -193,9 +203,113 @@ function money(amount: number, currency: string) {
   return currency === 'PKR' ? `Rs. ${formatted}` : `${currency} ${formatted}`
 }
 
-export function renderReceiptHtml(data: ReceiptData, printer: PrinterSettings) {
-  const name = printer.hallName?.trim()
-  const hallName = name && !LEGACY_HALL_NAMES.has(name) ? name : DEFAULT_HALL_NAME
+interface PaperLayout {
+  pageSize: string
+  pageMargin: string
+  bodyWidth: string
+  bodyPadding: string
+  fontFamily: string
+  fontSize: string
+  lineHeight: string
+  hallNameSize: string
+  smallSize: string
+  dividerMargin: string
+  rowGap: string
+  rowMargin: string
+  valueMaxWidth: string
+  sectionTitleSize: string
+  sectionTitleMargin: string
+  itemPadding: string
+  itemMargin: string
+  totalSize: string
+  bigSize: string
+  footerSize: string
+  subfooterSize: string
+}
+
+// Paper layouts per receipt paper type. Thermal paper types use a small page
+// margin so the receipt fits the paper width; A4 uses a standard margin.
+const PAPER_LAYOUTS: Record<PaperTypeOption, PaperLayout> = {
+  '58mm': {
+    pageSize: '58mm',
+    pageMargin: '2mm',
+    bodyWidth: '54mm',
+    bodyPadding: '2mm 1mm 1mm',
+    fontFamily: '"Courier New", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+    fontSize: '11px',
+    lineHeight: '1.4',
+    hallNameSize: '15px',
+    smallSize: '10px',
+    dividerMargin: '2mm 0',
+    rowGap: '2mm',
+    rowMargin: '0.7mm 0',
+    valueMaxWidth: '30mm',
+    sectionTitleSize: '12px',
+    sectionTitleMargin: '1.5mm 0 0.7mm',
+    itemPadding: '1mm',
+    itemMargin: '0.5mm 0',
+    totalSize: '15px',
+    bigSize: '14px',
+    footerSize: '11px',
+    subfooterSize: '9px',
+  },
+  '80mm': {
+    pageSize: '80mm',
+    pageMargin: '3mm',
+    bodyWidth: '74mm',
+    bodyPadding: '3mm 2mm 2mm',
+    fontFamily: '"Courier New", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+    fontSize: '12px',
+    lineHeight: '1.4',
+    hallNameSize: '16px',
+    smallSize: '10.5px',
+    dividerMargin: '2mm 0',
+    rowGap: '2mm',
+    rowMargin: '0.7mm 0',
+    valueMaxWidth: '36mm',
+    sectionTitleSize: '12.5px',
+    sectionTitleMargin: '1.5mm 0 0.7mm',
+    itemPadding: '1mm',
+    itemMargin: '0.5mm 0',
+    totalSize: '16px',
+    bigSize: '15px',
+    footerSize: '12px',
+    subfooterSize: '10px',
+  },
+  a4: {
+    pageSize: 'A4',
+    pageMargin: '15mm',
+    bodyWidth: '700px',
+    bodyPadding: '10mm 0 0',
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+    fontSize: '14px',
+    lineHeight: '1.5',
+    hallNameSize: '26px',
+    smallSize: '12px',
+    dividerMargin: '3mm 0',
+    rowGap: '4mm',
+    rowMargin: '1mm 0',
+    valueMaxWidth: '200px',
+    sectionTitleSize: '15px',
+    sectionTitleMargin: '2mm 0 1mm',
+    itemPadding: '2mm',
+    itemMargin: '0.5mm 0',
+    totalSize: '17px',
+    bigSize: '16px',
+    footerSize: '13px',
+    subfooterSize: '11px',
+  },
+}
+
+export function renderReceiptHtml(data: ReceiptData, printer: PrinterSettings, paperType?: PaperTypeOption) {
+  const pt = paperType ?? printer.paperType
+  const layout = PAPER_LAYOUTS[pt]
+
+  const printerHall = printer.hallName?.trim()
+  const hallName =
+    data.hallName?.trim() ||
+    (printerHall && !LEGACY_HALL_NAMES.has(printerHall) ? printerHall : '') ||
+    DEFAULT_HALL_NAME
 
   const itemsHtml = data.itemsUsed
     .filter((item) => item.trim().length > 0)
@@ -221,38 +335,38 @@ export function renderReceiptHtml(data: ReceiptData, printer: PrinterSettings) {
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Receipt ${esc(data.receiptNo)}</title>
 <style>
-  @page { size: 58mm auto; margin: 0; }
+  @page { size: ${layout.pageSize}; margin: ${layout.pageMargin}; }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; background: #fff; color: #000; }
   body {
-    width: 48mm;
-    max-width: 48mm;
+    width: ${layout.bodyWidth};
+    max-width: ${layout.bodyWidth};
     margin: 0 auto;
-    padding: 2mm 0 0;
-    font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 11px;
-    line-height: 1.4;
+    padding: ${layout.bodyPadding};
+    font-family: ${layout.fontFamily};
+    font-size: ${layout.fontSize};
+    line-height: ${layout.lineHeight};
     overflow-wrap: anywhere;
     word-break: break-word;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
   .center { text-align: center; }
-  .hall-name { font-size: 15px; font-weight: 700; line-height: 1.2; margin-bottom: 1mm; }
-  .small { font-size: 10px; line-height: 1.35; }
-  .divider { border-top: 1px dashed #000; margin: 2mm 0; }
-  .row { display: flex; justify-content: space-between; gap: 2mm; margin: 0.7mm 0; }
+  .hall-name { font-size: ${layout.hallNameSize}; font-weight: 700; line-height: 1.2; margin-bottom: 1mm; }
+  .small { font-size: ${layout.smallSize}; line-height: 1.35; }
+  .divider { border-top: 1px dashed #000; margin: ${layout.dividerMargin}; }
+  .row { display: flex; justify-content: space-between; gap: ${layout.rowGap}; margin: ${layout.rowMargin}; }
   .row > span:first-child { flex: 0 0 auto; }
-  .value { text-align: right; max-width: 30mm; }
-  .section-title { font-weight: 700; margin: 1.5mm 0 0.7mm; text-decoration: underline; }
-  .item { margin: 0.5mm 0; padding-left: 1mm; }
-  .total { font-size: 15px; font-weight: 700; }
-  .big { font-size: 14px; font-weight: 700; }
-  .footer { margin-top: 3mm; text-align: center; font-size: 11px; font-weight: 700; }
-  .subfooter { margin-top: 0.5mm; text-align: center; font-size: 9px; }
+  .value { text-align: right; max-width: ${layout.valueMaxWidth}; }
+  .section-title { font-weight: 700; margin: ${layout.sectionTitleMargin}; text-decoration: underline; font-size: ${layout.sectionTitleSize}; }
+  .item { margin: ${layout.itemMargin}; padding-left: ${layout.itemPadding}; }
+  .total { font-size: ${layout.totalSize}; font-weight: 700; }
+  .big { font-size: ${layout.bigSize}; font-weight: 700; }
+  .footer { margin-top: 3mm; text-align: center; font-size: ${layout.footerSize}; font-weight: 700; }
+  .subfooter { margin-top: 0.5mm; text-align: center; font-size: ${layout.subfooterSize}; }
   .cut { height: 10mm; }
   @media print {
-    html, body { width: 48mm; max-width: 48mm; }
+    html, body { width: ${layout.bodyWidth}; max-width: ${layout.bodyWidth}; }
     body { margin: 0 auto; }
   }
 </style>
@@ -299,15 +413,8 @@ export function renderReceiptHtml(data: ReceiptData, printer: PrinterSettings) {
 </html>`
 }
 
-export function printReceiptData(
-  data: ReceiptData,
-  printerOverride?: PrinterSettings,
-  options: { saveLast?: boolean } = {}
-): boolean {
+function printHtmlDocument(html: string): boolean {
   if (typeof window === 'undefined' || typeof document === 'undefined') return false
-  const printer = printerOverride ?? loadPrinterSettings()
-  if (options.saveLast !== false) saveLastReceipt(data)
-  const html = renderReceiptHtml(data, printer)
 
   document.getElementById('hallpro-print-frame')?.remove()
   const frame = document.createElement('iframe')
@@ -350,6 +457,23 @@ export function printReceiptData(
     if (document.body.contains(frame)) frame.remove()
   }, 60000)
   return true
+}
+
+export function printReceiptData(
+  data: ReceiptData,
+  printerOverride?: PrinterSettings,
+  options: { saveLast?: boolean } = {}
+): boolean {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return false
+  const printer = printerOverride ?? loadPrinterSettings()
+  if (options.saveLast !== false) saveLastReceipt(data)
+  const html = renderReceiptHtml(data, printer)
+  return printHtmlDocument(html)
+}
+
+// Prints an already rendered receipt HTML (used by the in-app print window).
+export function printHtml(html: string): boolean {
+  return printHtmlDocument(html)
 }
 
 export function printBookingReceipt(booking: BookingWithRelations, printerOverride?: PrinterSettings) {
