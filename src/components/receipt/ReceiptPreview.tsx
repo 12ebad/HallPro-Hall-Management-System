@@ -26,7 +26,7 @@ export default function ReceiptPreview({ open, onClose, html, onPrint }: Receipt
             Print
           </Button>
           <Button type="button" variant="secondary" onClick={onClose}>
-            Band Karo
+            Close
           </Button>
         </>
       }
