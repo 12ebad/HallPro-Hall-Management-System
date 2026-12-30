@@ -624,12 +624,12 @@ export default function SettingsView() {
                 {preferences.sound ? t('settings.soundOn') : t('settings.soundOff')}
               </div>
             </div>
-            <Toggle
-              checked={preferences.sound}
-              onChange={(value) => toggleSound(value)}
-              label={t('settings.toggleSound')}
-            />
           </div>
+          <Toggle
+            checked={preferences.sound}
+            onChange={(value) => toggleSound(value)}
+            label={t('settings.toggleSound')}
+          />
         </div>
       </section>
 
