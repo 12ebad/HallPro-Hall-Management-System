@@ -50,6 +50,7 @@ export default function PricingRuleForm({
     if (saving) return
     setError('')
     if (!hallId) return setError(t('pricing.form.errors.hall'))
+    if (price.trim() === '') return setError(t('pricing.form.errors.price'))
     const priceValue = Number(price)
     if (!Number.isFinite(priceValue) || priceValue < 0) return setError(t('pricing.form.errors.price'))
     if (dayType === 'peak') {
@@ -97,7 +98,7 @@ export default function PricingRuleForm({
         </>
       }
     >
-      <form id="pricing-rule-form" onSubmit={submit} className="space-y-4">
+      <form id="pricing-rule-form" onSubmit={submit} className="space-y-4" noValidate>
         <div>
           <Label>{t('pricing.form.hall')}</Label>
           <Select value={hallId} onChange={(e) => setHallId(e.target.value)} disabled={!!initial}>

@@ -8,44 +8,50 @@ import { useHallData } from '@/lib/store'
 import { canManageExpenses } from '@/lib/permissions'
 import { useToast } from '@/components/ui/toast'
 import {
-  loadExpenses,
-  saveExpenses,
   formatExpenseAmount,
   EXPENSE_CATEGORIES,
   type Expense,
   type ExpenseCategory,
 } from '@/lib/expenses'
-import { todayISO, formatDate, uid } from '@/lib/utils'
+import { todayISO, formatDate } from '@/lib/utils'
 import ExpenseForm from './expense-form'
 
 const ALL_CATEGORIES: Array<'All' | ExpenseCategory> = ['All', ...EXPENSE_CATEGORIES]
 
 export default function ExpensesView() {
-  const { role } = useHallData()
+  const {
+    expenses,
+    role,
+    addExpense,
+    updateExpense,
+    deleteExpense,
+  } = useHallData()
   const toast = useToast()
   const canManage = canManageExpenses(role)
 
-  const [expenses, setExpenses] = useState<Expense[]>([])
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState<'All' | ExpenseCategory>('All')
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Expense | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Expense | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
-    setExpenses(loadExpenses())
-  }, [])
-
-  useEffect(() => {
-    saveExpenses(expenses)
-  }, [expenses])
+    if (!canManage) return
+    if (new URLSearchParams(window.location.search).get('new') === '1') {
+      setEditing(null)
+      setFormOpen(true)
+    }
+  }, [canManage])
 
   function openAdd() {
+    if (!canManage) return
     setEditing(null)
     setFormOpen(true)
   }
 
   function openEdit(expense: Expense) {
+    if (!canManage) return
     setEditing(expense)
     setFormOpen(true)
   }
@@ -55,22 +61,29 @@ export default function ExpensesView() {
     setEditing(null)
   }
 
-  function handleSave(data: Omit<Expense, 'id'>) {
+  async function handleSave(data: Omit<Expense, 'id'>) {
     if (editing) {
-      setExpenses((prev) => prev.map((e) => (e.id === editing.id ? { ...data, id: editing.id } : e)))
+      await updateExpense(editing.id, data)
       toast.success('Expense updated')
     } else {
-      setExpenses((prev) => [...prev, { ...data, id: uid('exp') }])
+      await addExpense(data)
       toast.success('Expense added')
     }
     closeForm()
   }
 
-  function confirmDelete() {
-    if (!deleteTarget) return
-    setExpenses((prev) => prev.filter((e) => e.id !== deleteTarget.id))
-    setDeleteTarget(null)
-    toast.success('Expense deleted')
+  async function confirmDelete() {
+    if (!deleteTarget || deleting) return
+    setDeleting(true)
+    try {
+      await deleteExpense(deleteTarget.id)
+      toast.success('Expense deleted')
+      setDeleteTarget(null)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not delete the expense.')
+    } finally {
+      setDeleting(false)
+    }
   }
 
   const filtered = useMemo(() => {
@@ -96,10 +109,10 @@ export default function ExpensesView() {
     .reduce((sum, e) => sum + e.amount, 0)
 
   return (
-    <div className="p-4 md:p-6 space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+    <div className="space-y-5 p-4 md:p-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Expenses</h1>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Expenses</h1>
           <p className="text-sm text-slate-500">Track hall expenses and vendor payments.</p>
         </div>
         {canManage && (
@@ -109,33 +122,33 @@ export default function ExpensesView() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-amber-100 bg-amber-50 p-4">
-          <div className="flex items-center gap-2 text-amber-700 text-xs font-medium">
+          <div className="flex items-center gap-2 text-xs font-medium text-amber-700">
             <CalendarDays size={14} /> Total Expenses This Month
           </div>
-          <div className="text-2xl font-bold text-amber-900 mt-2">
+          <div className="mt-2 text-2xl font-bold text-amber-900">
             {formatExpenseAmount(totalThisMonth)}
           </div>
         </div>
         <div className="rounded-2xl border border-rose-100 bg-rose-50 p-4">
-          <div className="flex items-center gap-2 text-rose-700 text-xs font-medium">
+          <div className="flex items-center gap-2 text-xs font-medium text-rose-700">
             <Wallet size={14} /> Total Expenses Today
           </div>
-          <div className="text-2xl font-bold text-rose-900 mt-2">
+          <div className="mt-2 text-2xl font-bold text-rose-900">
             {formatExpenseAmount(totalToday)}
           </div>
         </div>
         <div className="rounded-2xl border border-brand-100 bg-brand-50 p-4">
-          <div className="flex items-center gap-2 text-brand-700 text-xs font-medium">
+          <div className="flex items-center gap-2 text-xs font-medium text-brand-700">
             <Hash size={14} /> Total Number of Expenses
           </div>
-          <div className="text-2xl font-bold text-brand-900 mt-2">{expenses.length}</div>
+          <div className="mt-2 text-2xl font-bold text-brand-900">{expenses.length}</div>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-4">
-        <div className="flex flex-col sm:flex-row gap-3">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+        <div className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <Input
@@ -145,7 +158,10 @@ export default function ExpensesView() {
               className="pl-9"
             />
           </div>
-          <Select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value as 'All' | ExpenseCategory)}>
+          <Select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value as 'All' | ExpenseCategory)}
+          >
             {ALL_CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -155,35 +171,46 @@ export default function ExpensesView() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
         {filtered.length === 0 ? (
           <div className="py-16 text-center">
-            <Wallet className="mx-auto text-slate-300 mb-2" size={36} />
+            <Wallet className="mx-auto mb-2 text-slate-300" size={36} />
             <p className="text-sm text-slate-400">No expenses added yet</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm min-w-[720px]">
+            <table className="w-full min-w-[720px] text-sm">
               <thead>
-                <tr className="text-left text-slate-500 border-b border-slate-100 bg-slate-50/60">
+                <tr className="border-b border-slate-100 bg-slate-50/60 text-left text-slate-500 dark:border-slate-700 dark:bg-slate-800/40">
                   <th className="px-4 py-3 font-medium">Title</th>
                   <th className="px-4 py-3 font-medium">Category</th>
                   <th className="px-4 py-3 font-medium">Date</th>
                   <th className="px-4 py-3 font-medium">Payment Method</th>
                   <th className="px-4 py-3 font-medium">Amount</th>
-                  {canManage && <th className="px-4 py-3 font-medium text-right">Actions</th>}
+                  {canManage && <th className="px-4 py-3 text-right font-medium">Actions</th>}
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((e) => (
-                  <tr key={e.id} className="border-b border-slate-50 hover:bg-slate-50/60">
-                    <td className="px-4 py-3 text-slate-700">{e.title}</td>
-                    <td className="px-4 py-3 text-slate-700 whitespace-nowrap">{e.category}</td>
-                    <td className="px-4 py-3 whitespace-nowrap text-slate-700">{formatDate(e.date)}</td>
-                    <td className="px-4 py-3 whitespace-nowrap text-slate-700">{e.paymentMethod}</td>
-                    <td className="px-4 py-3 whitespace-nowrap text-slate-700">{formatExpenseAmount(e.amount)}</td>
+                  <tr
+                    key={e.id}
+                    className="border-b border-slate-50 last:border-b-0 hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40"
+                  >
+                    <td className="px-4 py-3 text-slate-700 dark:text-slate-200">{e.title}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-slate-700 dark:text-slate-200">
+                      {e.category}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-slate-700 dark:text-slate-200">
+                      {formatDate(e.date)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-slate-700 dark:text-slate-200">
+                      {e.paymentMethod}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-800 dark:text-slate-100">
+                      {formatExpenseAmount(e.amount)}
+                    </td>
                     {canManage && (
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Button
                           type="button"
                           variant="secondary"
@@ -210,28 +237,29 @@ export default function ExpensesView() {
         )}
       </div>
 
-      {formOpen && (
+      {canManage && formOpen && (
         <ExpenseForm open={formOpen} initial={editing} onClose={closeForm} onSave={handleSave} />
       )}
 
-      {deleteTarget && (
+      {canManage && deleteTarget && (
         <Modal
           open={deleteTarget !== null}
           onClose={() => setDeleteTarget(null)}
           title="Delete Expense"
           subtitle="This action cannot be undone"
+          maxWidth="max-w-sm"
           footer={
             <>
               <Button type="button" variant="secondary" onClick={() => setDeleteTarget(null)}>
                 Cancel
               </Button>
-              <Button type="button" variant="danger" onClick={confirmDelete}>
-                Delete
+              <Button type="button" variant="danger" disabled={deleting} onClick={() => void confirmDelete()}>
+                {deleting ? 'Deleting...' : 'Delete'}
               </Button>
             </>
           }
         >
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-slate-700 dark:text-slate-300">
             Are you sure you want to delete &quot;{deleteTarget.title}&quot;?
           </p>
         </Modal>

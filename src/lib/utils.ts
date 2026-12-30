@@ -1,13 +1,12 @@
+import type { Booking, BookingWithRelations, Hall, Payment } from './types'
+
 export function formatCurrency(amount: number, currency = 'PKR') {
-  try {
-    return new Intl.NumberFormat('en-PK', {
-      style: 'currency',
-      currency,
-      maximumFractionDigits: 0,
-    }).format(amount)
-  } catch {
-    return `${currency} ${amount}`
-  }
+  const safe = Number.isFinite(amount) ? Math.round(amount) : 0
+  const formatted = new Intl.NumberFormat('en-US', {
+    maximumFractionDigits: 0,
+  }).format(Math.abs(safe))
+  const sign = safe < 0 ? '-' : ''
+  return `${sign}${currency} ${formatted}`
 }
 
 function parseDate(d: string | Date): Date {
@@ -52,6 +51,8 @@ export function statusColor(status: string) {
       return 'bg-amber-100 text-amber-700'
     case 'Cancelled':
       return 'bg-rose-100 text-rose-700'
+    case 'Completed':
+      return 'bg-sky-100 text-sky-700'
     case 'Booked':
       return 'bg-indigo-100 text-indigo-700'
     default:
@@ -61,23 +62,54 @@ export function statusColor(status: string) {
 
 export function eventColor(event: string) {
   switch (event) {
+    case 'Walima':
     case 'Wedding':
+    case 'Reception':
       return 'bg-violet-100 text-violet-700'
+    case 'Baraat':
+    case 'Engagement':
+      return 'bg-rose-100 text-rose-700'
     case 'Birthday':
       return 'bg-pink-100 text-pink-700'
     case 'Meeting':
       return 'bg-amber-100 text-amber-700'
-    case 'Engagement':
-      return 'bg-rose-100 text-rose-700'
     case 'Conference':
       return 'bg-emerald-100 text-emerald-700'
     case 'Mehndi':
       return 'bg-orange-100 text-orange-700'
-    case 'Reception':
-      return 'bg-sky-100 text-sky-700'
     default:
       return 'bg-slate-100 text-slate-700'
   }
+}
+
+/**
+ * Amount paid against a booking = booking advance + all recorded payments.
+ * This is the single source of truth used by Bookings, Dashboard, Payments,
+ * Customers and receipts so remaining amounts always match everywhere.
+ */
+export function bookingPaidAmount(booking: Pick<Booking, 'id' | 'advance_amount'>, payments: Payment[]) {
+  const advance = Number.isFinite(booking.advance_amount) ? booking.advance_amount : 0
+  const extra = payments
+    .filter((p) => p.booking_id === booking.id)
+    .reduce((sum, p) => sum + (Number.isFinite(p.amount) ? p.amount : 0), 0)
+  return Math.max(0, advance + extra)
+}
+
+export function withBookingRelations(
+  bookings: Booking[],
+  halls: Hall[],
+  payments: Payment[]
+): BookingWithRelations[] {
+  const hallById = new Map(halls.map((h) => [h.id, h]))
+  return bookings.map((b) => {
+    const paid = bookingPaidAmount(b, payments)
+    return {
+      ...b,
+      hall: hallById.get(b.hall_id) ?? null,
+      paid,
+      balance: Math.max(0, b.total_amount - paid),
+    }
+  })
 }
 
 export function bookingAdvancePaid(booking: { advance_amount: number; paid?: number; total_amount?: number }) {
@@ -102,7 +134,7 @@ export function downloadCSV(filename: string, rows: (string | number)[][]) {
     return s
   }
   const csv = '\uFEFF' + rows.map((r) => r.map(escape).join(',')).join('\n')
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url

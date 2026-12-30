@@ -16,7 +16,7 @@ interface ExpenseFormProps {
   open: boolean
   initial: Expense | null
   onClose: () => void
-  onSave: (data: Omit<Expense, 'id'>) => void
+  onSave: (data: Omit<Expense, 'id'>) => Promise<void>
 }
 
 export default function ExpenseForm({ open, initial, onClose, onSave }: ExpenseFormProps) {
@@ -27,6 +27,7 @@ export default function ExpenseForm({ open, initial, onClose, onSave }: ExpenseF
   const [paymentMethod, setPaymentMethod] = useState<ExpensePaymentMethod>(initial?.paymentMethod ?? 'Cash')
   const [notes, setNotes] = useState(initial?.notes ?? '')
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     if (open) {
@@ -37,24 +38,37 @@ export default function ExpenseForm({ open, initial, onClose, onSave }: ExpenseF
       setPaymentMethod(initial?.paymentMethod ?? 'Cash')
       setNotes(initial?.notes ?? '')
       setError('')
+      setSaving(false)
     }
   }, [open, initial])
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (saving) return
+    setError('')
     if (!title.trim()) return setError('Title is required')
+    if (!category) return setError('Category is required')
+    if (!amount.trim()) return setError('Amount is required')
     const amountValue = Number(amount)
     if (!Number.isFinite(amountValue) || amountValue <= 0)
       return setError('Amount must be a number greater than 0')
     if (!date) return setError('Date is required')
-    onSave({
-      title: title.trim(),
-      category,
-      amount: Math.round(amountValue),
-      date,
-      paymentMethod,
-      notes: notes.trim() || undefined,
-    })
+    if (!paymentMethod) return setError('Payment method is required')
+    setSaving(true)
+    try {
+      await onSave({
+        title: title.trim(),
+        category,
+        amount: Math.round(amountValue),
+        date,
+        paymentMethod,
+        notes: notes.trim() || undefined,
+      })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save the expense.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -68,13 +82,13 @@ export default function ExpenseForm({ open, initial, onClose, onSave }: ExpenseF
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" form="expense-form">
-            {initial ? 'Save Changes' : 'Add Expense'}
+          <Button type="submit" form="expense-form" disabled={saving}>
+            {saving ? 'Saving...' : initial ? 'Save Changes' : 'Add Expense'}
           </Button>
         </>
       }
     >
-      <form id="expense-form" onSubmit={submit} className="space-y-4">
+      <form id="expense-form" onSubmit={submit} className="space-y-4" noValidate>
         <div>
           <Label htmlFor="expense-title">Title</Label>
           <Input
@@ -82,13 +96,19 @@ export default function ExpenseForm({ open, initial, onClose, onSave }: ExpenseF
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Generator Diesel"
+            required
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <Label htmlFor="expense-category">Category</Label>
-            <Select id="expense-category" value={category} onChange={(e) => setCategory(e.target.value as ExpenseCategory)}>
+            <Select
+              id="expense-category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
+              required
+            >
               {EXPENSE_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -106,14 +126,21 @@ export default function ExpenseForm({ open, initial, onClose, onSave }: ExpenseF
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               placeholder="0"
+              required
             />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <Label htmlFor="expense-date">Date</Label>
-            <Input id="expense-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <Input
+              id="expense-date"
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              required
+            />
           </div>
           <div>
             <Label htmlFor="expense-payment">Payment Method</Label>
@@ -121,6 +148,7 @@ export default function ExpenseForm({ open, initial, onClose, onSave }: ExpenseF
               id="expense-payment"
               value={paymentMethod}
               onChange={(e) => setPaymentMethod(e.target.value as ExpensePaymentMethod)}
+              required
             >
               {EXPENSE_PAYMENT_METHODS.map((m) => (
                 <option key={m} value={m}>
@@ -141,7 +169,11 @@ export default function ExpenseForm({ open, initial, onClose, onSave }: ExpenseF
           />
         </div>
 
-        {error && <p className="text-sm text-rose-600">{error}</p>}
+        {error && (
+          <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">
+            {error}
+          </p>
+        )}
       </form>
     </Modal>
   )

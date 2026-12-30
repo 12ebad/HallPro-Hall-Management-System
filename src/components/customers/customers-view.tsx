@@ -1,85 +1,90 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import { Plus, Search, Pencil, Trash2, Users, Phone, Mail } from 'lucide-react'
-import CustomerForm from '@/components/customers/customer-form'
-import Modal from '@/components/ui/modal'
-import { Button, Input } from '@/components/ui/field'
-import { useToast } from '@/components/ui/toast'
+import { useMemo, useState } from 'react'
+import { Search, Users, Phone } from 'lucide-react'
+import { Input } from '@/components/ui/field'
 import { useHallData } from '@/lib/store'
-import type { Customer } from '@/lib/types'
 import { useTranslationCtx } from '@/lib/i18n'
-import { canManageCustomers } from '@/lib/permissions'
+import { bookingPaidAmount, formatCurrency } from '@/lib/utils'
+
+interface CustomerRow {
+  id: string
+  full_name: string
+  phone: string | null
+  totalBookings: number
+  totalPaid: number
+}
+
+function digits(value: string | null | undefined) {
+  return (value ?? '').replace(/\D/g, '')
+}
 
 export default function CustomersView() {
-  const { customers, deleteCustomer, role } = useHallData()
-  const canManage = canManageCustomers(role)
-  const toast = useToast()
+  const { customers, bookings, payments, settings } = useHallData()
   const { t } = useTranslationCtx()
   const [search, setSearch] = useState('')
-  const [formOpen, setFormOpen] = useState(false)
-  const [editing, setEditing] = useState<Customer | null>(null)
-  const [deleteTarget, setDeleteTarget] = useState<Customer | null>(null)
-  const [deleting, setDeleting] = useState(false)
 
-  useEffect(() => {
-    if (!canManage) return
-    if (new URLSearchParams(window.location.search).get('new') === '1') {
-      setEditing(null)
-      setFormOpen(true)
+  const rows = useMemo<CustomerRow[]>(() => {
+    const result: CustomerRow[] = customers.map((c) => ({
+      id: c.id,
+      full_name: c.full_name,
+      phone: c.phone,
+      totalBookings: 0,
+      totalPaid: 0,
+    }))
+
+    const byPhone = new Map<string, CustomerRow>()
+    const byName = new Map<string, CustomerRow>()
+    for (const row of result) {
+      const p = digits(row.phone)
+      if (p) byPhone.set(p, row)
+      byName.set(row.full_name.trim().toLowerCase(), row)
     }
-  }, [canManage])
 
-  const rows = useMemo(() => {
+    for (const b of bookings) {
+      const bPhone = digits(b.customer_phone)
+      const bName = b.customer_name.trim().toLowerCase()
+      let match = (bPhone ? byPhone.get(bPhone) : undefined) ?? byName.get(bName)
+      if (!match) {
+        match = {
+          id: `booking-customer-${b.id}`,
+          full_name: b.customer_name,
+          phone: b.customer_phone || null,
+          totalBookings: 0,
+          totalPaid: 0,
+        }
+        result.push(match)
+        if (bPhone) byPhone.set(bPhone, match)
+        if (bName) byName.set(bName, match)
+      }
+      match.totalBookings += 1
+      match.totalPaid += bookingPaidAmount(b, payments)
+    }
+
     const q = search.trim().toLowerCase()
-    return customers
+    const qDigits = digits(search)
+    return result
       .filter((c) => {
         if (!q) return true
-        return [c.full_name, c.phone, c.email, c.address].filter(Boolean).join(' ').toLowerCase().includes(q)
+        const nameMatch = c.full_name.toLowerCase().includes(q)
+        const phoneMatch = qDigits.length > 0 && digits(c.phone).includes(qDigits)
+        return nameMatch || phoneMatch
       })
       .sort((a, b) => a.full_name.localeCompare(b.full_name))
-  }, [customers, search])
-
-  function openNew() {
-    if (!canManage) return
-    setEditing(null)
-    setFormOpen(true)
-  }
-  function openEdit(c: Customer) {
-    if (!canManage) return
-    setEditing(c)
-    setFormOpen(true)
-  }
-
-  async function confirmDelete() {
-    if (!deleteTarget || deleting) return
-    setDeleting(true)
-    try {
-      await deleteCustomer(deleteTarget.id)
-      toast.success(t('customers.deleted'))
-      setDeleteTarget(null)
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('customers.deleteError'))
-    } finally {
-      setDeleting(false)
-    }
-  }
+  }, [customers, bookings, payments, search])
 
   return (
-    <div className="p-4 md:p-6 space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+    <div className="space-y-5 p-4 md:p-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">{t('customers.title')}</h1>
-          <p className="text-sm text-slate-500">{customers.length} {t('customers.customer')}</p>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{t('customers.title')}</h1>
+          <p className="text-sm text-slate-500">
+            {customers.length} {t('customers.customer')} · {t('customers.autoNote')}
+          </p>
         </div>
-        {canManage && (
-          <Button className="sm:ml-auto" onClick={openNew}>
-            <Plus size={16} /> {t('customers.newCustomer')}
-          </Button>
-        )}
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-4">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
         <div className="relative max-w-md">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <Input
@@ -91,34 +96,32 @@ export default function CustomersView() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
         {rows.length === 0 ? (
           <div className="py-16 text-center">
-            <Users className="mx-auto text-slate-300 mb-2" size={36} />
+            <Users className="mx-auto mb-2 text-slate-300" size={36} />
             <p className="text-sm text-slate-400">{t('customers.noCustomers')}</p>
-            {canManage && (
-              <Button className="mt-3" onClick={openNew}>
-                <Plus size={16} /> {t('customers.addCustomer')}
-              </Button>
-            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm min-w-[600px]">
+            <table className="w-full min-w-[640px] text-sm">
               <thead>
-                <tr className="text-left text-slate-500 border-b border-slate-100 bg-slate-50/60">
+                <tr className="border-b border-slate-100 bg-slate-50/60 text-left text-slate-500 dark:border-slate-700 dark:bg-slate-800/40">
                   <th className="px-4 py-3 font-medium">{t('customers.customer')}</th>
-                  <th className="px-4 py-3 font-medium">{t('customers.contact')}</th>
-                  <th className="px-4 py-3 font-medium">{t('customers.address')}</th>
-                  {canManage && <th className="px-4 py-3 font-medium text-right">{t('bookings.actions')}</th>}
+                  <th className="px-4 py-3 font-medium">{t('customers.phone')}</th>
+                  <th className="px-4 py-3 font-medium">{t('customers.totalBookings')}</th>
+                  <th className="px-4 py-3 font-medium">{t('customers.totalPaid')}</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((c) => (
-                  <tr key={c.id} className="border-b border-slate-50 hover:bg-slate-50/60">
+                  <tr
+                    key={c.id}
+                    className="border-b border-slate-50 last:border-b-0 hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40"
+                  >
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <div className="h-9 w-9 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-semibold">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700">
                           {c.full_name
                             .split(' ')
                             .map((n) => n[0])
@@ -126,46 +129,21 @@ export default function CustomersView() {
                             .join('')
                             .toUpperCase()}
                         </div>
-                        <div className="font-medium text-slate-800">{c.full_name}</div>
+                        <div className="font-medium text-slate-800 dark:text-slate-100">{c.full_name}</div>
                       </div>
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="text-slate-600 flex items-center gap-1.5 text-xs">
-                        {c.phone && (
-                          <>
-                            <Phone size={12} className="text-slate-400" /> {c.phone}
-                          </>
-                        )}
-                      </div>
-                      <div className="text-slate-400 flex items-center gap-1.5 text-xs mt-0.5">
-                        {c.email && (
-                          <>
-                            <Mail size={12} /> {c.email}
-                          </>
-                        )}
-                      </div>
+                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                      <span className="inline-flex items-center gap-1.5 text-xs">
+                        <Phone size={12} className="text-slate-400" />
+                        {c.phone || '—'}
+                      </span>
                     </td>
-                    <td className="px-4 py-3 text-slate-500 text-xs max-w-[180px] truncate">{c.address ?? '—'}</td>
-                    {canManage && (
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            onClick={() => openEdit(c)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:bg-brand-50 hover:text-brand-600"
-                            aria-label={t('common.edit')}
-                          >
-                            <Pencil size={15} />
-                          </button>
-                          <button
-                            onClick={() => setDeleteTarget(c)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                            aria-label={t('common.delete')}
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        </div>
-                      </td>
-                    )}
+                    <td className="px-4 py-3 font-medium text-slate-700 dark:text-slate-200">
+                      {c.totalBookings}
+                    </td>
+                    <td className="px-4 py-3 font-semibold text-emerald-600">
+                      {formatCurrency(c.totalPaid, settings.currency)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -173,37 +151,6 @@ export default function CustomersView() {
           </div>
         )}
       </div>
-
-      {canManage && formOpen && (
-        <CustomerForm key={editing?.id ?? 'new'} open={formOpen} initial={editing} onClose={() => setFormOpen(false)} />
-      )}
-
-      {canManage && (
-      <Modal
-        open={!!deleteTarget}
-        onClose={() => setDeleteTarget(null)}
-        title={t('customers.deleteCustomer')}
-        maxWidth="max-w-sm"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              variant="danger"
-              disabled={deleting}
-              onClick={confirmDelete}
-            >
-              {deleting ? t('common.deleting') : t('common.delete')}
-            </Button>
-          </>
-        }
-      >
-        <p className="text-sm text-slate-600">
-          {t('customers.deleteConfirm')} <span className="font-medium text-slate-800">{deleteTarget?.full_name}</span>.
-        </p>
-      </Modal>
-      )}
     </div>
   )
 }

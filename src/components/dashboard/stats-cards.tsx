@@ -1,16 +1,26 @@
 'use client'
 
 import { memo, type CSSProperties } from 'react'
-import { CalendarDays, CalendarClock, TrendingUp, Wallet } from 'lucide-react'
+import {
+  AlertCircle,
+  CalendarClock,
+  CalendarDays,
+  ReceiptText,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react'
 import AnimatedNumber from './animated-number'
 import { useTranslationCtx } from '@/lib/i18n'
 import { cn, formatCurrency } from '@/lib/utils'
+
+export type StatIcon = 'total' | 'today' | 'upcoming' | 'revenue' | 'pending' | 'expenses' | 'profit'
 
 export interface StatItem {
   label: string
   value: number
   trend: number
-  icon: 'total' | 'today' | 'upcoming' | 'revenue'
+  icon: StatIcon
 }
 
 const tones = {
@@ -46,12 +56,33 @@ const tones = {
     value: 'text-[#123D2A]',
     glow: 'rgba(15, 157, 107, 0.32)',
   },
+  pending: {
+    Icon: AlertCircle,
+    card: 'bg-[#FFF1F2] border-[#FFE4E6]',
+    iconWrap: 'bg-white text-[#E11D48]',
+    label: 'text-[#9F5B69]',
+    value: 'text-[#5B1624]',
+    glow: 'rgba(225, 29, 72, 0.28)',
+  },
+  expenses: {
+    Icon: ReceiptText,
+    card: 'bg-[#FEF3C7] border-[#FDE68A]',
+    iconWrap: 'bg-white text-[#B45309]',
+    label: 'text-[#92623C]',
+    value: 'text-[#4A2B0B]',
+    glow: 'rgba(180, 83, 9, 0.28)',
+  },
+  profit: {
+    Icon: TrendingUp,
+    card: 'bg-[#E0F2FE] border-[#BAE6FD]',
+    iconWrap: 'bg-white text-[#0369A1]',
+    label: 'text-[#3F6F8F]',
+    value: 'text-[#0C2F45]',
+    glow: 'rgba(3, 105, 161, 0.28)',
+  },
 } as const
 
-function formatRevenue(value: number, currency: string) {
-  if (currency === 'PKR') return `Rs. ${Math.round(value).toLocaleString('en-PK')}`
-  return formatCurrency(value, currency)
-}
+const currencyIcons: StatIcon[] = ['revenue', 'pending', 'expenses', 'profit']
 
 function StatsCards({
   stats,
@@ -63,11 +94,11 @@ function StatsCards({
   const { t } = useTranslationCtx()
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
       {stats.map((s) => {
         const tone = tones[s.icon]
-        const Icon = tone.Icon
-        const isRevenue = s.icon === 'revenue'
+        const Icon = s.icon === 'profit' && s.value < 0 ? TrendingDown : tone.Icon
+        const isCurrency = currencyIcons.includes(s.icon)
         return (
           <div
             key={s.label}
@@ -81,8 +112,8 @@ function StatsCards({
               <div className="min-w-0">
                 <div className={cn('text-[10px] font-semibold leading-tight', tone.label)}>{t(s.label)}</div>
                 <div className={cn('mt-1 whitespace-nowrap text-[18px] font-bold leading-none tracking-tight tabular-nums sm:text-[20px]', tone.value)}>
-                  {isRevenue ? (
-                    formatRevenue(s.value, currency)
+                  {isCurrency ? (
+                    <span>{formatCurrency(s.value, currency)}</span>
                   ) : (
                     <AnimatedNumber value={s.value} />
                   )}

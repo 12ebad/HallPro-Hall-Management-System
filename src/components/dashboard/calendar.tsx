@@ -8,7 +8,7 @@ import BookingDetailsModal from '@/components/bookings/booking-details-modal'
 import { useToast } from '@/components/ui/toast'
 import { useHallData } from '@/lib/store'
 import type { BookingWithRelations } from '@/lib/types'
-import { cn, formatCurrency, formatDate, formatDateLong } from '@/lib/utils'
+import { cn, formatCurrency, formatDate, formatDateLong, statusColor } from '@/lib/utils'
 import { loadPrinterSettings, printBookingReceipt } from '@/lib/printer'
 import { useTranslationCtx } from '@/lib/i18n'
 
@@ -25,6 +25,10 @@ function pad(n: number) {
 }
 function toKey(d: Date) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+function fromKey(key: string) {
+  const [y, m, d] = key.split('-').map(Number)
+  return new Date(y, (m || 1) - 1, d || 1)
 }
 function startOfWeek(d: Date) {
   const s = new Date(d.getFullYear(), d.getMonth(), d.getDate())
@@ -67,6 +71,8 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
   }, [bookings])
 
   const todayKey = toKey(new Date())
+  const activeKey = view === 'Day' ? toKey(cursor) : selectedKey
+  const selectedDayBookings = byDate.get(activeKey) ?? []
 
   function shift(dir: number) {
     setCursor((c) => {
@@ -79,6 +85,7 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
         d.setDate(Math.min(day, lastDay))
       } else if (view === 'Week') d.setDate(d.getDate() + dir * 7)
       else d.setDate(d.getDate() + dir)
+      if (view === 'Day') setSelectedKey(toKey(d))
       return d
     })
   }
@@ -92,7 +99,16 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
       shift(1)
     } else if (e.key === 'Home') {
       e.preventDefault()
-      setCursor(new Date())
+      const now = new Date()
+      setCursor(now)
+      setSelectedKey(toKey(now))
+    }
+  }
+
+  function switchView(next: View) {
+    setView(next)
+    if (next === 'Day') {
+      setCursor(fromKey(selectedKey))
     }
   }
 
@@ -154,7 +170,7 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
       >
         {compact
           ? `${b.customer_name || t('calendar.customerLabel')}`
-          : label}
+          : `${label} · ${b.customer_name || t('calendar.customerLabel')}`}
       </button>
     )
   }
@@ -176,7 +192,7 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
 
   return (
     <div
-      className="rounded-2xl border border-white/70 bg-white p-3 shadow-card outline-none sm:p-4 md:p-5"
+      className="rounded-2xl border border-white/70 bg-white p-3 shadow-card outline-none dark:bg-slate-900 sm:p-4 md:p-5"
       tabIndex={0}
       role="region"
       aria-label={t('calendar.ariaCalendar')}
@@ -187,7 +203,7 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EDE9FE] text-[#6D28D9]">
             <CalendarDays size={18} />
           </span>
-          <h2 className="text-base font-bold text-slate-900">{t('calendar.title')}</h2>
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">{t('calendar.title')}</h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -196,7 +212,7 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
               <button
                 type="button"
                 key={v}
-                onClick={() => setView(v)}
+                onClick={() => switchView(v)}
                 className={cn(
                   'rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition sm:rounded-xl sm:px-3 sm:text-xs',
                   view === v ? 'bg-white text-[#6D28D9] shadow-sm' : 'text-slate-500 hover:text-slate-800'
@@ -235,10 +251,16 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
           >
             <ChevronRight size={16} />
           </button>
-          <h3 className="ml-1 text-sm font-bold text-slate-900">{title}</h3>
+          <h3 className="ml-1 text-sm font-bold text-slate-900 dark:text-slate-100">{title}</h3>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-2.5 py-1 text-violet-700">
+            <span className="h-1.5 w-1.5 rounded-full bg-violet-500" /> {t('calendar.booked')}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> {t('calendar.free')}
+          </span>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDE9FE] px-2.5 py-1 text-[#5B21B6]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#7C3AED]" /> {t('calendar.nightBooking')}
           </span>
@@ -265,6 +287,7 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
               const key = toKey(d)
               const inMonth = d.getMonth() === cursor.getMonth()
               const dayBookings = byDate.get(key) ?? []
+              const isBooked = dayBookings.length > 0
               const isToday = key === todayKey
               const selected = key === selectedKey
               return (
@@ -272,15 +295,17 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
                   key={key}
                   onClick={() => setSelectedKey(key)}
                   className={cn(
-                    'min-h-[80px] cursor-pointer rounded-lg border p-1 text-left align-top transition',
+                    'min-h-[84px] cursor-pointer rounded-lg border p-1 text-left align-top transition',
                     inMonth
-                      ? 'border-[#F0F1F6] bg-white hover:border-violet-200 hover:bg-[#FBFAFF]'
-                      : 'border-transparent bg-transparent opacity-50',
-                    isToday && 'bg-blue-50 border-blue-200',
-                    selected && inMonth && 'border-[#C4B5FD] bg-[#FAF8FF]'
+                      ? isBooked
+                        ? 'border-violet-200 bg-violet-50 hover:border-violet-300 hover:bg-violet-100/70'
+                        : 'border-emerald-100 bg-emerald-50/40 hover:border-emerald-200 hover:bg-emerald-50'
+                      : 'border-transparent bg-transparent opacity-40',
+                    isToday && 'ring-2 ring-blue-200',
+                    selected && inMonth && 'ring-2 ring-[#6D28D9] ring-offset-1'
                   )}
                 >
-                  <div className="flex items-start gap-1 mb-1">
+                  <div className="mb-1 flex items-start gap-1">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -292,13 +317,20 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
                         'flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold outline-none transition sm:h-6 sm:w-6 sm:text-xs',
                         selected
                           ? 'bg-[#6D28D9] text-white shadow-sm shadow-violet-600/30'
-                          : isToday
-                            ? 'text-blue-600 bg-blue-100'
-                            : 'text-slate-900'
+                          : isBooked
+                            ? 'bg-violet-100 text-violet-700'
+                            : isToday
+                              ? 'bg-blue-100 text-blue-600'
+                              : 'bg-emerald-50 text-slate-700'
                       )}
                     >
                       {d.getDate()}
                     </button>
+                    {isBooked && inMonth && (
+                      <span className="ml-auto mt-0.5 rounded-full bg-violet-200/70 px-1.5 text-[8px] font-bold text-violet-800">
+                        {dayBookings.length}
+                      </span>
+                    )}
                   </div>
                   <div className="space-y-0.5">
                     {dayBookings.slice(0, 2).map((b) => renderPill(b, true))}
@@ -320,20 +352,32 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
           {weekDays.map((d) => {
             const key = toKey(d)
             const dayBookings = byDate.get(key) ?? []
+            const isBooked = dayBookings.length > 0
             const isToday = key === todayKey
             const selected = key === selectedKey
             return (
-              <div key={key} className="min-h-[140px] rounded-xl border border-[#F0F1F6] p-2 sm:min-h-[200px]">
+              <div
+                key={key}
+                onClick={() => setSelectedKey(key)}
+                className={cn(
+                  'min-h-[140px] cursor-pointer rounded-xl border p-2 transition sm:min-h-[200px]',
+                  isBooked ? 'border-violet-200 bg-violet-50' : 'border-emerald-100 bg-emerald-50/40',
+                  selected && 'ring-2 ring-[#6D28D9]'
+                )}
+              >
                 <button
                   type="button"
-                  onClick={() => setSelectedKey(key)}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setSelectedKey(key)
+                  }}
                   className={cn(
                     'mb-2 flex w-full flex-col items-center rounded-lg px-2 py-1.5 transition',
                     selected
                       ? 'bg-[#6D28D9] text-white'
                       : isToday
                         ? 'bg-[#F1EBFF] text-[#6D28D9]'
-                        : 'text-slate-900 hover:bg-[#F6F7FB]'
+                        : 'text-slate-900 hover:bg-white/70'
                   )}
                 >
                   <span className="text-[10px] font-semibold uppercase opacity-75">
@@ -353,14 +397,14 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="text-sm font-medium text-slate-500">{formatDateLong(cursor)}</div>
             <span className="text-[11px] text-slate-400">
-              {(byDate.get(toKey(cursor)) ?? []).length} {t('calendar.bookingsOnDate')}
+              {selectedDayBookings.length} {t('calendar.bookingsOnDate')}
             </span>
           </div>
-          {(byDate.get(toKey(cursor)) ?? []).length === 0 ? (
+          {selectedDayBookings.length === 0 ? (
             <div className="py-12 text-center text-sm text-slate-400">{t('calendar.noBookingsDay')}</div>
           ) : (
             <div className="space-y-2">
-              {(byDate.get(toKey(cursor)) ?? []).map((b) => {
+              {selectedDayBookings.map((b) => {
                 const kind = bookingKind(b)
                 return (
                   <button
@@ -390,6 +434,57 @@ export default function BookingCalendar({ bookings }: { bookings: BookingWithRel
                   </button>
                 )
               })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {view !== 'Day' && (
+        <div className="mt-4 rounded-xl border border-slate-200 bg-[#F8F9FC] p-3 dark:border-slate-700 dark:bg-slate-800/40">
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              {formatDateLong(activeKey)}
+            </h3>
+            <span className="text-[11px] font-medium text-slate-500">
+              {selectedDayBookings.length} {t('calendar.bookingsOnDate')}
+            </span>
+          </div>
+          {selectedDayBookings.length === 0 ? (
+            <p className="py-5 text-center text-sm text-slate-400">{t('calendar.noBookingsDay')}</p>
+          ) : (
+            <div className="space-y-2">
+              {selectedDayBookings.map((b) => (
+                <button
+                  type="button"
+                  key={b.id}
+                  onClick={() => openDetails(b)}
+                  className="flex w-full flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-violet-300 hover:bg-[#FBFAFF] dark:border-slate-700 dark:bg-slate-900"
+                >
+                  <div className="w-16 shrink-0 text-[11px] font-semibold text-slate-500">
+                    {b.start_time}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
+                      {b.customer_name || t('calendar.customerLabel')}
+                      <span className="ml-2 text-xs font-normal text-slate-400">
+                        {b.customer_phone}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 truncate text-xs text-slate-500">
+                      {b.hall?.name ?? t('calendar.hallLabel')} · {t('event.' + b.event_type)} ·{' '}
+                      {formatCurrency(b.total_amount, settings.currency)}
+                    </div>
+                  </div>
+                  <div className="ml-auto flex shrink-0 flex-col items-end gap-1">
+                    <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold', statusColor(b.status))}>
+                      {t('status.' + b.status)}
+                    </span>
+                    <span className="text-[10px] font-medium text-rose-600">
+                      {t('booking.form.remaining')}: {formatCurrency(b.balance ?? 0, settings.currency)}
+                    </span>
+                  </div>
+                </button>
+              ))}
             </div>
           )}
         </div>

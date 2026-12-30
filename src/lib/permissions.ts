@@ -1,6 +1,8 @@
 import type { UserRole } from './types'
 
-export const USER_ROLES: UserRole[] = ['admin', 'manager', 'staff']
+// App login accounts are Admin or Manager. Hall workers live in the separate
+// Staff & Waiters module and do not have login accounts.
+export const USER_ROLES: UserRole[] = ['admin', 'manager']
 
 export function normalizeRole(value: unknown, fallback: UserRole = 'staff'): UserRole {
   return value === 'admin' || value === 'manager' || value === 'staff' ? value : fallback
@@ -27,6 +29,10 @@ export function canManagePayments(role: UserRole): boolean {
 }
 
 export function canManageExpenses(role: UserRole): boolean {
+  return role === 'admin' || role === 'manager'
+}
+
+export function canManageStaff(role: UserRole): boolean {
   return role === 'admin' || role === 'manager'
 }
 
@@ -64,7 +70,9 @@ export function canAccessPath(role: UserRole, pathname: string): boolean {
     if (pathname === '/') return true
     return (
       matches(pathname, '/bookings') ||
+      matches(pathname, '/calendar') ||
       matches(pathname, '/customers') ||
+      matches(pathname, '/staff') ||
       matches(pathname, '/settings')
     )
   }

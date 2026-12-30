@@ -27,6 +27,8 @@ function statusPill(status: string) {
       return 'bg-amber-50 text-amber-700 border-amber-100'
     case 'Cancelled':
       return 'bg-rose-50 text-rose-600 border-rose-100'
+    case 'Completed':
+      return 'bg-sky-50 text-sky-700 border-sky-100'
     case 'Booked':
       return 'bg-violet-50 text-violet-700 border-violet-100'
     default:
@@ -215,7 +217,7 @@ export default function BookingDetailsModal({
             <span className="font-semibold text-slate-800">{formatCurrency(total, currency)}</span>
           </div>
           <div className="flex items-center justify-between text-[13px]">
-            <span className="text-slate-500">{t('bookingDetails.advance')}</span>
+            <span className="text-slate-500">{t('bookingDetails.paidTotal')}</span>
             <span className="font-semibold text-emerald-600">{formatCurrency(advance, currency)}</span>
           </div>
           <div className="flex items-center justify-between border-t border-slate-200/70 pt-2.5 text-sm">

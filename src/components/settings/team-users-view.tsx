@@ -53,7 +53,7 @@ export default function TeamUsersView() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [newRole, setNewRole] = useState<UserRole>('staff')
+  const [newRole, setNewRole] = useState<UserRole>('manager')
   const [formError, setFormError] = useState('')
   const [creating, setCreating] = useState(false)
   const [showManual, setShowManual] = useState(false)
@@ -110,7 +110,7 @@ export default function TeamUsersView() {
     setName('')
     setEmail('')
     setPassword('')
-    setNewRole('staff')
+    setNewRole('manager')
     setFormError('')
     setFormOpen(true)
   }
@@ -339,12 +339,12 @@ export default function TeamUsersView() {
                             disabled={isSelf || isUpdating || isDemo}
                             title={isSelf ? t('team.cannotEditSelf') : undefined}
                             onChange={(e) =>
-                              void updateUser(user, { role: normalizeRole(e.target.value, 'staff') })
+                              void updateUser(user, { role: normalizeRole(e.target.value, 'manager') })
                             }
                             aria-label={`${t('team.role')}: ${displayName}`}
                             className="w-auto min-w-[106px] py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-60"
                           >
-                            {USER_ROLES.map((r) => (
+                            {[...USER_ROLES, ...(user.role === 'staff' ? (['staff'] as UserRole[]) : [])].map((r) => (
                               <option key={r} value={r}>
                                 {t('roles.' + r)}
                               </option>
@@ -444,7 +444,7 @@ export default function TeamUsersView() {
           </>
         }
       >
-        <form id="team-user-form" onSubmit={createUser} className="space-y-4">
+        <form id="team-user-form" onSubmit={createUser} className="space-y-4" noValidate>
           <p className="text-xs text-slate-500 dark:text-slate-400">{t('team.createSubtitle')}</p>
           <div>
             <Label htmlFor="team-name">{t('team.name')}</Label>
@@ -487,7 +487,7 @@ export default function TeamUsersView() {
             <Select
               id="team-role"
               value={newRole}
-              onChange={(e) => setNewRole(normalizeRole(e.target.value, 'staff'))}
+              onChange={(e) => setNewRole(normalizeRole(e.target.value, 'manager'))}
             >
               {USER_ROLES.map((r) => (
                 <option key={r} value={r}>

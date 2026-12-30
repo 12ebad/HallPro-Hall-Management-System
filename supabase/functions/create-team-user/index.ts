@@ -83,8 +83,8 @@ Deno.serve(async (req) => {
   if (password.length < 6) {
     return json({ error: 'Password must be at least 6 characters.' }, 400)
   }
-  if (!['admin', 'manager', 'staff'].includes(role)) {
-    return json({ error: 'Role must be admin, manager, or staff.' }, 400)
+  if (!['admin', 'manager'].includes(role)) {
+    return json({ error: 'Role must be admin or manager.' }, 400)
   }
 
   const { data: created, error: createError } = await adminClient.auth.admin.createUser({

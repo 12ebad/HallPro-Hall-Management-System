@@ -1,14 +1,14 @@
 import { cookies } from 'next/headers'
 import AppShell from '@/components/layout/app-shell'
 import { Providers } from '@/components/providers'
-import { demoData, fetchAllData, type HallProData } from '@/lib/data'
+import { emptyData, fetchAllData, type HallProData } from '@/lib/data'
 import { createClient } from '@/lib/supabase/server'
 import { hasAuthCookie } from '@/lib/supabase/session'
 import { normalizeRole } from '@/lib/permissions'
 import type { UserRole } from '@/lib/types'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  let initialData: HallProData = demoData()
+  let initialData: HallProData = emptyData()
   let userId: string | null = null
   let userEmail: string | null = null
   let userRole: UserRole = 'admin'
@@ -28,15 +28,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         userId = user.id
         userEmail = user.email ?? null
         initialData = data
-        // Keep existing installs working if the team migration has not run yet.
         userRole = normalizeRole(profileRole, 'admin')
       }
     } catch (err) {
-      // Supabase is not available — fall back to demo mode consistently.
-      console.error('[app] Supabase unavailable, falling back to demo data:', err)
-      userId = null
-      userEmail = null
-      initialData = demoData()
+      console.error('[app] Could not load workspace data from Supabase:', err)
+      initialData = emptyData()
     }
   }
 

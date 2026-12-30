@@ -32,6 +32,7 @@ export default function BasePriceForm({
     e.preventDefault()
     if (saving) return
     setError('')
+    if (price.trim() === '') return setError(t('pricing.form.errors.price'))
     const value = Number(price)
     if (!Number.isFinite(value) || value < 0) return setError(t('pricing.form.errors.price'))
     setSaving(true)
@@ -65,7 +66,7 @@ export default function BasePriceForm({
         </>
       }
     >
-      <form id="base-price-form" onSubmit={submit} className="space-y-4">
+      <form id="base-price-form" onSubmit={submit} className="space-y-4" noValidate>
         <div>
           <Label>{t('pricing.form.price')}</Label>
           <Input

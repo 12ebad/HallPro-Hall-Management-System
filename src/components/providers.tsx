@@ -17,7 +17,7 @@ export function Providers({
   role?: UserRole
 }) {
   return (
-    <HallDataProvider key={userId ?? 'demo'} initialData={initialData} userId={userId} role={role}>
+    <HallDataProvider key={userId ?? 'guest'} initialData={initialData} userId={userId} role={role}>
       <ToastProvider>{children}</ToastProvider>
     </HallDataProvider>
   )

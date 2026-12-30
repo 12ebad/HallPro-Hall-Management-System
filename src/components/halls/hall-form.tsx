@@ -32,6 +32,9 @@ export default function HallForm({
     if (saving) return
     setError('')
     if (!name.trim()) return setError(t('hall.form.errors.nameRequired'))
+    if (capacity.trim() === '' || price.trim() === '') {
+      return setError(t('hall.form.errors.validNumbers'))
+    }
     const capacityValue = Number(capacity)
     const priceValue = Number(price)
     if (
@@ -79,7 +82,7 @@ export default function HallForm({
         </>
       }
     >
-      <form id="hall-form" onSubmit={submit} className="space-y-4">
+      <form id="hall-form" onSubmit={submit} className="space-y-4" noValidate>
         <div>
           <Label>{t('hall.form.name')}</Label>
           <Input

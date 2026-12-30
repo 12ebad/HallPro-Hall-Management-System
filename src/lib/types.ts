@@ -1,14 +1,16 @@
-export type BookingStatus = 'Confirmed' | 'Pending' | 'Cancelled' | 'Booked'
+export type BookingStatus = 'Confirmed' | 'Pending' | 'Cancelled' | 'Completed' | 'Booked'
 
 export type EventType =
-  | 'Wedding'
-  | 'Birthday'
-  | 'Meeting'
-  | 'Engagement'
-  | 'Conference'
+  | 'Walima'
+  | 'Baraat'
   | 'Mehndi'
-  | 'Reception'
+  | 'Birthday'
   | 'Other'
+  | 'Wedding'
+  | 'Engagement'
+  | 'Meeting'
+  | 'Conference'
+  | 'Reception'
 
 export type PaymentMethod = 'Cash' | 'Bank' | 'Card' | 'Other'
 
@@ -92,17 +94,30 @@ export interface BookingWithRelations extends Booking {
   balance?: number
 }
 
-export const EVENT_TYPES: EventType[] = [
+export type StaffRole = 'Waiter' | 'Cook' | 'Cleaner' | 'Guard' | 'Manager'
+
+export interface StaffMember {
+  id: string
+  name: string
+  phone: string
+  role: StaffRole
+  monthly_salary: number
+  is_active: boolean
+  created_at: string
+}
+
+export const EVENT_TYPES: EventType[] = ['Walima', 'Baraat', 'Mehndi', 'Birthday', 'Other']
+
+export const LEGACY_EVENT_TYPES: EventType[] = [
   'Wedding',
-  'Birthday',
-  'Meeting',
   'Engagement',
+  'Meeting',
   'Conference',
-  'Mehndi',
   'Reception',
-  'Other',
 ]
 
-export const BOOKING_STATUSES: BookingStatus[] = ['Confirmed', 'Pending', 'Cancelled', 'Booked']
+export const BOOKING_STATUSES: BookingStatus[] = ['Confirmed', 'Pending', 'Cancelled', 'Completed']
 
 export const PAYMENT_METHODS: PaymentMethod[] = ['Cash', 'Bank', 'Card', 'Other']
+
+export const STAFF_ROLES: StaffRole[] = ['Waiter', 'Cook', 'Cleaner', 'Guard', 'Manager']

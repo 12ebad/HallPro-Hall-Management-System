@@ -43,7 +43,7 @@ export default function DashboardHeader() {
   return (
     <div ref={root} className="flex flex-col sm:flex-row sm:items-center gap-3">
       <div data-hero-item>
-        <h1 className="text-2xl font-bold text-slate-900">{t('dashboard.title')}</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{t('nav.dashboard')}</h1>
         <p className="text-sm text-slate-500">{t('dashboard.subtitle')}</p>
       </div>
       <Button

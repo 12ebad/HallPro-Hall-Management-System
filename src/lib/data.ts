@@ -1,13 +1,17 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import {
-  defaultSettings,
-  mockBookings,
-  mockCustomers,
-  mockHalls,
-  mockPayments,
-  mockPricingRules,
-} from './mock-data'
-import type { AppSettings, Booking, Customer, Hall, Payment, PricingRule } from './types'
+import type { Expense, ExpenseCategory, ExpensePaymentMethod } from './expenses'
+import { EXPENSE_CATEGORIES, EXPENSE_PAYMENT_METHODS } from './expenses'
+import type {
+  AppSettings,
+  Booking,
+  Customer,
+  Hall,
+  Payment,
+  PricingRule,
+  StaffMember,
+  StaffRole,
+} from './types'
+import { STAFF_ROLES } from './types'
 
 export type Row = Record<string, unknown>
 
@@ -17,11 +21,33 @@ export interface HallProData {
   bookings: Booking[]
   payments: Payment[]
   pricing_rules: PricingRule[]
+  expenses: Expense[]
+  staff: StaffMember[]
   settings: AppSettings
 }
 
 export interface HallProBootstrap extends HallProData {
   profileRole?: unknown
+}
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  business_name: 'Galaxy Wedding Halls',
+  contact_number: '',
+  address: '',
+  currency: 'PKR',
+}
+
+export function emptyData(): HallProData {
+  return {
+    halls: [],
+    customers: [],
+    bookings: [],
+    payments: [],
+    pricing_rules: [],
+    expenses: [],
+    staff: [],
+    settings: { ...DEFAULT_SETTINGS },
+  }
 }
 
 function str(value: unknown): string {
@@ -71,11 +97,11 @@ export function mapBooking(r: Row): Booking {
     hall_id: str(r.hall_id),
     customer_name: str(r.customer_name),
     customer_phone: str(r.customer_phone),
-    event_type: r.event_type as Booking['event_type'],
+    event_type: (str(r.event_type) || 'Other') as Booking['event_type'],
     event_date: str(r.event_date),
     start_time: hhmm(r.start_time),
     end_time: hhmm(r.end_time),
-    status: r.status as Booking['status'],
+    status: (str(r.status) || 'Pending') as Booking['status'],
     total_amount: num(r.total_amount),
     advance_amount: num(r.advance_amount),
     notes: optionalStr(r.notes),
@@ -89,7 +115,7 @@ export function mapPayment(r: Row): Payment {
     booking_id: str(r.booking_id),
     amount: num(r.amount),
     payment_date: str(r.payment_date),
-    method: r.method as Payment['method'],
+    method: (str(r.method) || 'Cash') as Payment['method'],
     notes: optionalStr(r.notes),
   }
 }
@@ -106,23 +132,43 @@ export function mapPricingRule(r: Row): PricingRule {
   }
 }
 
-export function mapProfile(r: Row): AppSettings {
+export function mapExpense(r: Row): Expense {
+  const category = str(r.category)
+  const method = str(r.payment_method)
   return {
-    business_name: str(r.business_name) || defaultSettings.business_name,
-    contact_number: str(r.contact_number),
-    address: str(r.address),
-    currency: str(r.currency) || defaultSettings.currency,
+    id: str(r.id),
+    title: str(r.title),
+    category: (EXPENSE_CATEGORIES as string[]).includes(category)
+      ? (category as ExpenseCategory)
+      : 'Other',
+    amount: num(r.amount),
+    date: str(r.date),
+    paymentMethod: (EXPENSE_PAYMENT_METHODS as string[]).includes(method)
+      ? (method as ExpensePaymentMethod)
+      : 'Cash',
+    notes: optionalStr(r.notes) ?? undefined,
   }
 }
 
-export function demoData(): HallProData {
+export function mapStaffMember(r: Row): StaffMember {
+  const role = str(r.role)
   return {
-    halls: mockHalls.map((h) => ({ ...h })),
-    customers: mockCustomers.map((c) => ({ ...c })),
-    bookings: mockBookings.map((b) => ({ ...b })),
-    payments: mockPayments.map((p) => ({ ...p })),
-    pricing_rules: mockPricingRules.map((r) => ({ ...r })),
-    settings: { ...defaultSettings },
+    id: str(r.id),
+    name: str(r.name),
+    phone: str(r.phone),
+    role: (STAFF_ROLES as string[]).includes(role) ? (role as StaffRole) : 'Waiter',
+    monthly_salary: num(r.monthly_salary),
+    is_active: r.is_active !== false,
+    created_at: str(r.created_at),
+  }
+}
+
+export function mapProfile(r: Row): AppSettings {
+  return {
+    business_name: str(r.business_name) || DEFAULT_SETTINGS.business_name,
+    contact_number: str(r.contact_number),
+    address: str(r.address),
+    currency: str(r.currency) || DEFAULT_SETTINGS.currency,
   }
 }
 
@@ -130,8 +176,17 @@ export function upsertById<T extends { id: string }>(list: T[], row: T): T[] {
   return list.some((r) => r.id === row.id) ? list.map((r) => (r.id === row.id ? row : r)) : [...list, row]
 }
 
+export async function fetchCustomers(supabase: SupabaseClient): Promise<Customer[]> {
+  const { data, error } = await supabase
+    .from('customers')
+    .select('id, full_name, phone, email, address, notes, created_at')
+    .order('created_at', { ascending: true })
+  if (error) throw error
+  return (data ?? []).map((r) => mapCustomer(r as Row))
+}
+
 export async function fetchAllData(supabase: SupabaseClient, userId: string): Promise<HallProBootstrap> {
-  const [halls, customers, bookings, payments, pricingRules, profile] = await Promise.all([
+  const [halls, customers, bookings, payments, pricingRules, expenses, staff, profile] = await Promise.all([
     supabase
       .from('halls')
       .select('id, name, capacity, location, price_per_day, description, is_active')
@@ -155,6 +210,14 @@ export async function fetchAllData(supabase: SupabaseClient, userId: string): Pr
       .select('id, hall_id, day_type, date_range_start, date_range_end, price, is_active')
       .order('created_at', { ascending: true }),
     supabase
+      .from('expenses')
+      .select('id, title, category, amount, date, payment_method, notes')
+      .order('date', { ascending: false }),
+    supabase
+      .from('staff')
+      .select('id, name, phone, role, monthly_salary, is_active, created_at')
+      .order('created_at', { ascending: true }),
+    supabase
       .from('profiles')
       .select('id, business_name, contact_number, address, currency, role')
       .eq('id', userId)
@@ -168,7 +231,9 @@ export async function fetchAllData(supabase: SupabaseClient, userId: string): Pr
     bookings: (bookings.data ?? []).map((r) => mapBooking(r as Row)),
     payments: (payments.data ?? []).map((r) => mapPayment(r as Row)),
     pricing_rules: (pricingRules.data ?? []).map((r) => mapPricingRule(r as Row)),
-    settings: profileRow ? mapProfile(profileRow) : defaultSettings,
+    expenses: (expenses.data ?? []).map((r) => mapExpense(r as Row)),
+    staff: (staff.data ?? []).map((r) => mapStaffMember(r as Row)),
+    settings: profileRow ? mapProfile(profileRow) : { ...DEFAULT_SETTINGS },
     profileRole: profileRow?.role,
   }
 }

@@ -1,5 +1,4 @@
 import {
-  BarChart3,
   CalendarCheck2,
   CalendarDays,
   Package,
@@ -20,19 +19,19 @@ export interface NavItem {
 export const navItems: NavItem[] = [
   { href: '/dashboard', labelKey: 'nav.dashboard', icon: CalendarDays },
   { href: '/bookings', labelKey: 'nav.bookings', icon: CalendarCheck2 },
-  { href: '/customers', labelKey: 'nav.customers', icon: Users },
-  { href: '/payments', labelKey: 'nav.payments', icon: Wallet },
+  { href: '/calendar', labelKey: 'nav.calendar', icon: CalendarDays },
   { href: '/halls', labelKey: 'nav.halls', icon: Package },
-  { href: '/settings/team-users', labelKey: 'nav.staff', icon: UserRoundCog },
+  { href: '/customers', labelKey: 'nav.customers', icon: Users },
+  { href: '/staff', labelKey: 'nav.staff', icon: UserRoundCog },
   { href: '/expenses', labelKey: 'nav.expenses', icon: ReceiptText },
-  { href: '/reports', labelKey: 'nav.reports', icon: BarChart3 },
+  { href: '/payments', labelKey: 'nav.payments', icon: Wallet },
   { href: '/settings', labelKey: 'nav.settings', icon: Settings },
 ]
 
 const pageTitleEntries: Array<{ href: string; labelKey: string }> = [
   ...navItems,
-  { href: '/calendar', labelKey: 'nav.calendar' },
   { href: '/pricing', labelKey: 'nav.pricing' },
+  { href: '/settings/team-users', labelKey: 'team.title' },
 ]
 
 function matchesPath(pathname: string, href: string): boolean {
@@ -40,6 +39,8 @@ function matchesPath(pathname: string, href: string): boolean {
 }
 
 export function getPageTitleKey(pathname: string): string {
-  const match = pageTitleEntries.find((entry) => matchesPath(pathname, entry.href))
+  // More specific paths must win (e.g. /settings/team-users before /settings).
+  const sorted = [...pageTitleEntries].sort((a, b) => b.href.length - a.href.length)
+  const match = sorted.find((entry) => matchesPath(pathname, entry.href))
   return match?.labelKey ?? 'nav.dashboard'
 }

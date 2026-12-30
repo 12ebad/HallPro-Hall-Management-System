@@ -9,7 +9,7 @@ import BookingDetailsModal from '@/components/bookings/booking-details-modal'
 import { Button, Input, Select } from '@/components/ui/field'
 import { useToast } from '@/components/ui/toast'
 import { useHallData } from '@/lib/store'
-import type { Booking, BookingWithRelations } from '@/lib/types'
+import { BOOKING_STATUSES, type Booking, type BookingWithRelations } from '@/lib/types'
 import {
   cn,
   downloadCSV,
@@ -17,6 +17,7 @@ import {
   formatCurrency,
   formatDate,
   statusColor,
+  withBookingRelations,
 } from '@/lib/utils'
 import { useTranslationCtx } from '@/lib/i18n'
 import { canManageBookings } from '@/lib/permissions'
@@ -67,28 +68,10 @@ export default function BookingsView() {
     }
   }, [editParam, bookings, canManage])
 
-  const hallById = useMemo(() => new Map(halls.map((h) => [h.id, h])), [halls])
-  const paidByBooking = useMemo(() => {
-    const map = new Map<string, number>()
-    for (const p of payments) {
-      map.set(p.booking_id, (map.get(p.booking_id) ?? 0) + p.amount)
-    }
-    return map
-  }, [payments])
-
   const enriched = useMemo<BookingWithRelations[]>(() => {
-    return bookings
-      .map((b) => {
-        const paid = paidByBooking.get(b.id) ?? 0
-        return {
-          ...b,
-          hall: hallById.get(b.hall_id) ?? null,
-          paid,
-          balance: b.total_amount - paid,
-        }
-      })
+    return withBookingRelations(bookings, halls, payments)
       .sort((a, b) => (a.event_date + a.start_time).localeCompare(b.event_date + b.start_time))
-  }, [bookings, hallById, paidByBooking])
+  }, [bookings, halls, payments])
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -219,10 +202,11 @@ export default function BookingsView() {
           </div>
           <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
             <option value="All">{t('common.all')}</option>
-            <option value="Confirmed">{t('status.Confirmed')}</option>
-            <option value="Pending">{t('status.Pending')}</option>
-            <option value="Cancelled">{t('status.Cancelled')}</option>
-            <option value="Booked">{t('status.Booked')}</option>
+            {BOOKING_STATUSES.map((st) => (
+              <option key={st} value={st}>
+                {t('status.' + st)}
+              </option>
+            ))}
           </Select>
           <div className="grid grid-cols-1 items-center gap-2 min-[380px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
             <Input className="px-2 text-xs sm:px-3.5 sm:text-sm" type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} aria-label={t('bookings.from')} />
@@ -256,7 +240,7 @@ export default function BookingsView() {
                   <th className="px-4 py-3 font-medium">{t('bookings.total')}</th>
                   {canManage && <th className="px-4 py-3 font-medium">{t('bookings.balance')}</th>}
                   <th className="px-4 py-3 font-medium">{t('bookings.status')}</th>
-                  {canManage && <th className="px-4 py-3 font-medium text-right">{t('bookings.actions')}</th>}
+                  <th className="px-4 py-3 font-medium text-right">{t('bookings.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -289,37 +273,38 @@ export default function BookingsView() {
                         {t('status.' + b.status)}
                       </span>
                     </td>
-                    {canManage && (
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            onClick={() => setDetailBooking(b)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:bg-violet-50 hover:text-[#6D28D9]"
-                            aria-label={t('bookingDetails.title')}
-                          >
-                            <Eye size={15} />
-                          </button>
-                          {canManage && (
-                            <>
-                              <button
-                                onClick={() => openEdit(b)}
-                                className="p-1.5 rounded-lg text-slate-400 hover:bg-violet-50 hover:text-[#6D28D9]"
-                                aria-label={t('common.edit')}
-                              >
-                                <Pencil size={15} />
-                              </button>
-                              <button
-                                onClick={() => setDeleteTarget(b)}
-                                className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                                aria-label={t('common.delete')}
-                              >
-                                <Trash2 size={15} />
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    )}
+                    <td className="px-4 py-3">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => setDetailBooking(b)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:bg-violet-50 hover:text-[#6D28D9]"
+                          aria-label={t('bookingDetails.title')}
+                          title={t('bookingDetails.title')}
+                        >
+                          <Eye size={15} />
+                        </button>
+                        {canManage && (
+                          <>
+                            <button
+                              onClick={() => openEdit(b)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:bg-violet-50 hover:text-[#6D28D9]"
+                              aria-label={t('common.edit')}
+                              title={t('common.edit')}
+                            >
+                              <Pencil size={15} />
+                            </button>
+                            <button
+                              onClick={() => setDeleteTarget(b)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                              aria-label={t('common.delete')}
+                              title={t('common.delete')}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
