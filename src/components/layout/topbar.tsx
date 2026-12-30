@@ -16,7 +16,7 @@ import {
   Settings as SettingsIcon,
 } from 'lucide-react'
 import BrandLogo from '@/components/layout/brand-logo'
-import { navItems } from '@/components/layout/nav-items'
+import { getPageTitleKey, navItems } from '@/components/layout/nav-items'
 import { useTranslationCtx } from '@/lib/i18n'
 import { canAccessPath } from '@/lib/permissions'
 import type { UserRole } from '@/lib/types'
@@ -61,6 +61,7 @@ export default function Topbar({
   const [loggingOut, setLoggingOut] = useState(false)
   const profileRef = useRef<HTMLDivElement>(null)
   const visibleNav = navItems.filter((n) => canAccessPath(role, n.href))
+  const pageTitleKey = getPageTitleKey(pathname)
   const name = profileName?.trim() || (userEmail ? displayName(userEmail) : 'Admin')
   const avatarInitial = initials(name)
 
@@ -125,6 +126,10 @@ export default function Topbar({
           >
             <Menu size={21} />
           </button>
+
+          <h1 className="hidden shrink-0 truncate text-lg font-bold text-slate-900 sm:block">
+            {t(pageTitleKey)}
+          </h1>
 
           <form onSubmit={submitSearch} className="min-w-0 flex-1 max-w-xl">
             <div className="relative min-w-0">
