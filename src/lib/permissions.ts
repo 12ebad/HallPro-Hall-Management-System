@@ -26,6 +26,10 @@ export function canManagePayments(role: UserRole): boolean {
   return role === 'admin' || role === 'manager'
 }
 
+export function canManageExpenses(role: UserRole): boolean {
+  return role === 'admin' || role === 'manager'
+}
+
 export function canViewPayments(role: UserRole): boolean {
   return role === 'admin' || role === 'manager'
 }
