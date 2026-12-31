@@ -4,7 +4,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { RealtimePostgresChangesPayload, SupabaseClient } from '@supabase/supabase-js'
 import {
   emptyData,
-  fetchCustomers,
   mapBooking,
   mapCustomer,
   mapExpense,
@@ -96,6 +95,8 @@ export function HallDataProvider({
 
     let cancelled = false
     let cleanup: (() => void) | undefined
+    let idleId: number | undefined
+    let timeoutId: ReturnType<typeof setTimeout> | undefined
 
     const listHandler = <T extends { id: string }>(
       key: 'halls' | 'customers' | 'bookings' | 'payments' | 'pricing_rules' | 'expenses' | 'staff',
@@ -117,69 +118,79 @@ export function HallDataProvider({
       setData((p) => ({ ...p, settings: mapProfile(row) }))
     }
 
-    void (async () => {
-      try {
-        const supabase = await getClient()
-        if (cancelled) return
-        const channel = supabase
-          .channel(`hallpro:${userId}`)
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'halls' }, listHandler('halls', mapHall))
-          .on(
-            'postgres_changes',
-            { event: '*', schema: 'public', table: 'customers' },
-            listHandler('customers', mapCustomer)
-          )
-          .on(
-            'postgres_changes',
-            { event: '*', schema: 'public', table: 'bookings' },
-            listHandler('bookings', mapBooking)
-          )
-          .on(
-            'postgres_changes',
-            { event: '*', schema: 'public', table: 'payments' },
-            listHandler('payments', mapPayment)
-          )
-          .on(
-            'postgres_changes',
-            { event: '*', schema: 'public', table: 'pricing_rules' },
-            listHandler('pricing_rules', mapPricingRule)
-          )
-          .on(
-            'postgres_changes',
-            { event: '*', schema: 'public', table: 'expenses' },
-            listHandler('expenses', mapExpense)
-          )
-          .on(
-            'postgres_changes',
-            { event: '*', schema: 'public', table: 'staff' },
-            listHandler('staff', mapStaffMember)
-          )
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, onProfile)
-          .subscribe()
-        cleanup = () => {
-          void supabase.removeChannel(channel)
+    const start = () => {
+      void (async () => {
+        try {
+          const supabase = await getClient()
+          if (cancelled) return
+          const channel = supabase
+            .channel(`hallpro:${userId}`)
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'halls' }, listHandler('halls', mapHall))
+            .on(
+              'postgres_changes',
+              { event: '*', schema: 'public', table: 'customers' },
+              listHandler('customers', mapCustomer)
+            )
+            .on(
+              'postgres_changes',
+              { event: '*', schema: 'public', table: 'bookings' },
+              listHandler('bookings', mapBooking)
+            )
+            .on(
+              'postgres_changes',
+              { event: '*', schema: 'public', table: 'payments' },
+              listHandler('payments', mapPayment)
+            )
+            .on(
+              'postgres_changes',
+              { event: '*', schema: 'public', table: 'pricing_rules' },
+              listHandler('pricing_rules', mapPricingRule)
+            )
+            .on(
+              'postgres_changes',
+              { event: '*', schema: 'public', table: 'expenses' },
+              listHandler('expenses', mapExpense)
+            )
+            .on(
+              'postgres_changes',
+              { event: '*', schema: 'public', table: 'staff' },
+              listHandler('staff', mapStaffMember)
+            )
+            .on(
+              'postgres_changes',
+              { event: '*', schema: 'public', table: 'profiles', filter: `id=eq.${userId}` },
+              onProfile
+            )
+            .subscribe()
+          cleanup = () => {
+            void supabase.removeChannel(channel)
+          }
+        } catch (err) {
+          console.error('[realtime] subscription failed:', err)
         }
-      } catch (err) {
-        console.error('[realtime] subscription failed:', err)
-      }
-    })()
+      })()
+    }
+
+    // Defer loading the Supabase client and opening the realtime websocket so
+    // the first paint and hydration are not blocked by it.
+    const canIdle = typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function'
+    if (canIdle) {
+      idleId = window.requestIdleCallback(start, { timeout: 2500 })
+    } else {
+      timeoutId = setTimeout(start, 1200)
+    }
 
     return () => {
       cancelled = true
+      if (idleId !== undefined && typeof window !== 'undefined' && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId)
+      }
+      if (timeoutId !== undefined) clearTimeout(timeoutId)
       cleanup?.()
     }
   }, [userId, getClient])
 
   const value = useMemo<StoreValue>(() => {
-    const refreshCustomers = async (sb: SupabaseClient) => {
-      try {
-        const customers = await fetchCustomers(sb)
-        setData((p) => ({ ...p, customers }))
-      } catch {
-        // Realtime will still deliver the customer row.
-      }
-    }
-
     return {
       ...data,
       ready: true,
@@ -222,7 +233,6 @@ export function HallDataProvider({
         if (error) throw error
         const booking = mapBooking(row as Row)
         setData((p) => ({ ...p, bookings: upsertById(p.bookings, booking) }))
-        await refreshCustomers(sb)
         return booking
       },
       updateBooking: async (id, d) => {
@@ -231,7 +241,6 @@ export function HallDataProvider({
         if (error) throw error
         const booking = mapBooking(row as Row)
         setData((p) => ({ ...p, bookings: upsertById(p.bookings, booking) }))
-        await refreshCustomers(sb)
       },
       deleteBooking: async (id) => {
         const sb = await requireClient()
